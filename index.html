@@ -75,7 +75,150 @@
             background: #a39b90;
         }
 
-    /* ===== 节日遮罩动画系统 ===== */
+    /* ===== 生日胶片条 Hero ===== */
+    .birthday-hero {
+        display: none;
+    }
+    .birthday-hero.active {
+        display: block;
+    }
+    .film-strip-wrap {
+        overflow-x: auto;
+        padding: 40px 20px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .film-strip-wrap::-webkit-scrollbar { height: 4px; }
+    .film-strip-wrap::-webkit-scrollbar-thumb { background: #555; border-radius: 2px; }
+    .film-strip {
+        display: flex;
+        gap: 0;
+        min-width: max-content;
+        margin: 0 auto;
+        background: rgba(62, 44, 28, 0.85);
+        border-radius: 4px;
+        padding: 28px 24px;
+        position: relative;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .film-strip::before {
+        content: '';
+        position: absolute;
+        top: 6px; left: 24px; right: 24px;
+        height: 14px;
+        background: repeating-linear-gradient(
+            90deg,
+            transparent 0px, transparent 32px,
+            rgba(0,0,0,0.3) 32px, rgba(0,0,0,0.3) 40px,
+            transparent 40px, transparent 72px
+        );
+    }
+    .film-strip::after {
+        content: '';
+        position: absolute;
+        bottom: 6px; left: 24px; right: 24px;
+        height: 14px;
+        background: repeating-linear-gradient(
+            90deg,
+            transparent 0px, transparent 32px,
+            rgba(0,0,0,0.3) 32px, rgba(0,0,0,0.3) 40px,
+            transparent 40px, transparent 72px
+        );
+    }
+    .film-frame {
+        flex-shrink: 0;
+        width: 260px;
+        padding: 0 12px;
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+    }
+    .film-frame.reveal {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    .film-frame-inner {
+        background: rgba(0,0,0,0.25);
+        padding: 4px;
+        cursor: pointer;
+        transition: transform 0.3s ease;
+    }
+    .film-frame-inner:hover {
+        transform: scale(1.04);
+    }
+    .film-frame img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        filter: grayscale(10%) sepia(5%);
+    }
+    /* 生日灯箱 */
+    #birthdayLightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 10001;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.35s ease;
+        overflow: hidden;
+    }
+    #birthdayLightbox.active {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    #birthdayLightbox .lb-emoji-bg {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 20px;
+        pointer-events: none;
+    }
+    #birthdayLightbox .lb-emoji-bg span {
+        font-size: 40px;
+        animation: lbEmojiFloat 3s ease-in-out infinite;
+    }
+    @keyframes lbEmojiFloat {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        50% { transform: translateY(-16px) rotate(15deg); }
+    }
+    #birthdayLightbox .lb-photo-wrap {
+        position: relative;
+        z-index: 1;
+        background: #fff;
+        padding: 10px 10px 40px;
+        box-shadow: 0 12px 48px rgba(0,0,0,0.15);
+        border: 1px solid #e2dcd0;
+        max-width: 75vw;
+        max-height: 80vh;
+    }
+    #birthdayLightbox .lb-photo-wrap img {
+        display: block;
+        max-width: 70vw;
+        max-height: 65vh;
+        object-fit: contain;
+    }
+    @media (max-width: 768px) {
+        .film-frame { width: 200px; padding: 0 10px; }
+        .film-strip { padding: 24px 18px; }
+        .film-strip::before, .film-strip::after { left: 18px; right: 18px; }
+    }
+    @media (max-width: 480px) {
+        .film-frame { width: 160px; padding: 0 8px; }
+        .film-strip { padding: 20px 12px; }
+        .film-strip::before, .film-strip::after { left: 12px; right: 12px; }
+        #birthdayLightbox .lb-photo-wrap { padding: 6px 6px 24px; max-width: 90vw; }
+    }
+
+/* ===== 节日遮罩动画系统 ===== */
 
     .holiday-overlay {
         position: fixed;
@@ -448,8 +591,8 @@
                     <circle cx="44" cy="21" r="3" stroke="#2c2a27" stroke-width="1.1" fill="none"/>
                 </svg>
             </div>
-            <div class="poster-title">今天是我的生日</div>
-            <div class="poster-sub">Thanks for passing by my twenties</div>
+            <div class="poster-title" id="posterTitle">今天是我的生日</div>
+            <div class="poster-sub" id="posterSub">Thanks for passing by my twenties</div>
             <div class="poster-line"></div>
             <div class="poster-hint">— 点击任意处进入 —</div>
         </div>
@@ -496,6 +639,8 @@
         </div>
     </header>
 
+    <!-- 正常 Hero -->
+    <div id="normalHero">
     <section class="max-w-7xl mx-auto px-6 pt-12 pb-20 md:px-12 md:py-24 grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
         <div class="md:col-span-5 flex flex-col justify-center space-y-6 md:pr-8">
             <span class="text-xs uppercase tracking-[0.4em] text-[#5c554a]/80" data-i18n="hero.tag">禾木 · 阿勒泰</span>
@@ -524,6 +669,38 @@
             </div>
         </div>
     </section>
+    </div>
+
+    <!-- 生日版 Hero -->
+    <div id="birthdayHero" class="birthday-hero">
+    <section class="max-w-7xl mx-auto px-6 pt-12 pb-20 md:px-12 md:py-20">
+        <div class="text-center space-y-4 mb-8">
+            <span class="text-xs uppercase tracking-[0.5em] text-[#8c8273]"><span id="birthdayDayEn">Today</span> · <span id="birthdayDayLabel">今日</span></span>
+            <h2 class="text-3xl md:text-4xl font-light tracking-[0.12em] text-[#2c2a27]">贰拾岁</h2>
+            <div class="w-8 h-[1px] bg-[#2c2a27]/50 mx-auto"></div>
+        </div>
+        <div class="film-strip-wrap">
+            <div class="film-strip" id="filmStrip">
+                <div class="film-frame"><div class="film-frame-inner" onclick="openBirthdayLightbox('images/birthday/1.JPG')"><img src="images/birthday/1.JPG" alt="" loading="lazy"></div></div>
+                <div class="film-frame"><div class="film-frame-inner" onclick="openBirthdayLightbox('images/birthday/2.JPG')"><img src="images/birthday/2.JPG" alt="" loading="lazy"></div></div>
+                <div class="film-frame"><div class="film-frame-inner" onclick="openBirthdayLightbox('images/birthday/3.JPG')"><img src="images/birthday/3.JPG" alt="" loading="lazy"></div></div>
+                <div class="film-frame"><div class="film-frame-inner" onclick="openBirthdayLightbox('images/birthday/4.jpeg')"><img src="images/birthday/4.jpeg" alt="" loading="lazy"></div></div>
+                <div class="film-frame"><div class="film-frame-inner" onclick="openBirthdayLightbox('images/birthday/5.jpeg')"><img src="images/birthday/5.jpeg" alt="" loading="lazy"></div></div>
+                <div class="film-frame"><div class="film-frame-inner" onclick="openBirthdayLightbox('images/birthday/6.jpeg')"><img src="images/birthday/6.jpeg" alt="" loading="lazy"></div></div>
+                <div class="film-frame"><div class="film-frame-inner" onclick="openBirthdayLightbox('images/birthday/7.jpeg')"><img src="images/birthday/7.jpeg" alt="" loading="lazy"></div></div>
+                <div class="film-frame"><div class="film-frame-inner" onclick="openBirthdayLightbox('images/birthday/8.jpg')"><img src="images/birthday/8.jpg" alt="" loading="lazy"></div></div>
+            </div>
+        </div>
+    </section>
+    </div>
+
+    <!-- 生日卡片灯箱 -->    <!-- 生日卡片灯箱 -->
+    <div id="birthdayLightbox" onclick="this.classList.remove('active')">
+        <div class="lb-emoji-bg" id="lbEmojiBg"></div>
+        <div class="lb-photo-wrap" onclick="event.stopPropagation()">
+            <img id="birthdayLightboxImg" src="" alt="">
+        </div>
+    </div>
 
     <section id="gallery-section" class="bg-[#f5f4f0] py-20 border-y border-[#e2dcd0] vintage-transition">
         <div class="max-w-7xl mx-auto px-6 md:px-12">
@@ -2443,6 +2620,60 @@
             document.getElementById('gallery-section').scrollIntoView({ behavior: 'smooth' });
         }
 
+        // ===== 生日卡片灯箱 =====
+        function openBirthdayLightbox(src) {
+            const lb = document.getElementById('birthdayLightbox');
+            const img = document.getElementById('birthdayLightboxImg');
+            const bg = document.getElementById('lbEmojiBg');
+            if (!lb || !img) return;
+
+            img.src = src;
+
+            // 生成彩色emoji背景
+            const emojis = ['🎂','🎉','🎈','🎁','✨','🥳','🎊','💫','🌟','💝','🎀','🧁','🍰','🎵','💖','🌈','🎆','🎇'];
+            let html = '';
+            for (let i = 0; i < 120; i++) {
+                const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+                const delay = (Math.random() * 3).toFixed(1);
+                const size = (30 + Math.random() * 50).toFixed(0);
+                html += `<span style="font-size:${size}px; animation-delay:${delay}s;">${emoji}</span>`;
+            }
+            bg.innerHTML = html;
+            lb.classList.add('active');
+        }
+
+        // ===== 生日 Hero 切换 =====
+        function checkBirthdayHero() {
+            const today = new Date();
+            const month = today.getMonth() + 1;
+            const day = today.getDate();
+
+            // 7月27-29日显示
+            if (month === 7 && day >= 27 && day <= 29) {
+                const normal = document.getElementById('normalHero');
+                const birthday = document.getElementById('birthdayHero');
+                if (normal) normal.style.display = 'none';
+                if (birthday) {
+                    birthday.classList.add('active');
+
+                    // 日期文案
+                    const dayLabel = document.getElementById('birthdayDayLabel');
+                    const dayEn = document.getElementById('birthdayDayEn');
+                    const labels = { 27: '今日', 28: '昨日', 29: '前日' };
+                    const labelsEn = { 27: 'Today', 28: 'Yesterday', 29: 'Day Before' };
+                    if (dayLabel) dayLabel.textContent = labels[day] || '今日';
+                    if (dayEn) dayEn.textContent = labelsEn[day] || 'Today';
+
+                    const frames = birthday.querySelectorAll('.film-frame');
+                    frames.forEach((frame, i) => {
+                        setTimeout(() => {
+                            frame.classList.add('reveal');
+                        }, 300 + i * 250);
+                    });
+                }
+            }
+        }
+
         // ===== 节日动画系统 =====
 
         const HOLIDAY_CONFIG = [
@@ -2463,11 +2694,11 @@
             const month = today.getMonth() + 1;
             const day = today.getDate();
 
-            // DEBUG: 预览模式（确认风格后已关闭）
-            // return HOLIDAY_CONFIG[0];
-
-            // 正式模式
-            return HOLIDAY_CONFIG.find(h => h.month === month && h.day === day) || null;
+            // 7月27-29日
+            if (month === 7 && day >= 27 && day <= 29) {
+                return HOLIDAY_CONFIG[0];
+            }
+            return null;
         }
 
         function checkHoliday() {
@@ -2480,9 +2711,18 @@
             const overlay = document.getElementById('holidayOverlay');
             if (!overlay) return;
 
+            const today = new Date();
+            const day = today.getDate();
             const currentLang = localStorage.getItem('roy_zhao_lang') || 'zh';
-            const title = currentLang === 'zh' ? holiday.titleZh : holiday.titleEn;
-            const sub = currentLang === 'zh' ? holiday.subZh : holiday.subEn;
+
+            // 日期文案映射
+            const prefixZh = { 27: '今天', 28: '昨天', 29: '前天' };
+            const prefixEn = { 27: 'Today', 28: 'Yesterday', 29: 'The Day Before' };
+            const pZh = prefixZh[day] || '今天';
+            const pEn = prefixEn[day] || 'Today';
+
+            const title = currentLang === 'zh' ? (pZh + '是我的生日') : (pEn + ' Is My Birthday');
+            const sub = currentLang === 'zh' ? ('谢谢你，刚好路过我的20岁') : ('Thanks for passing by my twenties');
 
             overlay.querySelector('.poster-title').textContent = title;
             overlay.querySelector('.poster-sub').textContent = sub;
@@ -2555,6 +2795,7 @@
             loadUser();
             renderDestinations();
             initGuestbook();
+            checkBirthdayHero();
             checkHoliday();
         };
     </script>
