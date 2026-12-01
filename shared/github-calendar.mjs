@@ -14,5 +14,7 @@ export function activityLayout(value){
  for(let time=first;time<=last;time+=86400000){const date=new Date(time).toISOString().slice(0,10);padded.push(byDate.get(date)||{date,count:0,level:0})}
  const weeks=Array.from({length:Math.ceil(padded.length/7)},(_,i)=>padded.slice(i*7,i*7+7)),monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],months=[]
  for(const [weekIndex,week] of weeks.entries()){const day=week.find(Boolean);if(!day)continue;const label=monthNames[Number(day.date.slice(5,7))-1];if(!months.length||months.at(-1).label!==label)months.push({weekIndex,label})}
- return {data,weeks,months,width:weeks.length*16-4,height:130,period:`${days[0].date.slice(0,4)}–${days.at(-1).date.slice(0,4)}`}
+ // Like GitHub: skip a month label with too little room before the next one (or the right edge), so labels never overlap or clip.
+ const spaced=months.filter((m,i)=>((months[i+1]?.weekIndex??weeks.length)-m.weekIndex)>=(i+1<months.length?3:2))
+ return {data,weeks,months:spaced,width:weeks.length*16-4,height:130,period:`${days[0].date.slice(0,4)}–${days.at(-1).date.slice(0,4)}`}
 }

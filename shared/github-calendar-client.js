@@ -1,4 +1,4 @@
-import {activityLayout,validateActivity} from './github-calendar.mjs'
+import {activityLayout,validateActivity} from './github-calendar.mjs?v=20261201'
 
 const maxAge=60*60*1000
 function snapshot(value,username){
