@@ -10230,20 +10230,38 @@ function zu(e) {
 	return (e?.type || "").toLowerCase().startsWith("video/") || /\.(mov|mp4|m4v|webm|qt)$/i.test(e?.name || "");
 }
 function Bu() {
-	if (typeof MediaRecorder > "u") return "";
-	for (let e of [
-		"video/mp4;codecs=avc1.42E01E",
-		"video/mp4;codecs=avc1",
+	return typeof MediaRecorder > "u" ? [] : [
 		"video/mp4",
-		"video/webm;codecs=vp9",
+		"video/mp4;codecs=avc1",
 		"video/webm;codecs=vp8",
 		"video/webm"
-	]) try {
-		if (MediaRecorder.isTypeSupported(e)) return e;
-	} catch {}
-	return "";
+	].filter((e) => {
+		try {
+			return MediaRecorder.isTypeSupported(e);
+		} catch {
+			return !1;
+		}
+	});
 }
-function Vu(e, t, n = 15e3) {
+async function Vu(e, t, n) {
+	let r;
+	try {
+		return await Promise.race([e, new Promise((e, i) => {
+			r = setTimeout(() => i(Error(n)), t);
+		})]);
+	} finally {
+		clearTimeout(r);
+	}
+}
+async function Hu(e) {
+	try {
+		await Vu(e.play(), 1e4, "live-playback");
+	} catch (t) {
+		let n = t?.name === "NotSupportedError" || e.error?.code === 3 || e.error?.code === 4;
+		throw Error(n ? "live-decode" : "live-playback", { cause: t });
+	}
+}
+function Uu(e, t, n = 15e3) {
 	return new Promise((r, i) => {
 		let a = setTimeout(() => {
 			c(), i(Error("live-decode"));
@@ -10257,20 +10275,20 @@ function Vu(e, t, n = 15e3) {
 		e.addEventListener(t, o, { once: !0 }), e.addEventListener("error", s, { once: !0 });
 	});
 }
-async function Hu(e, t) {
+async function Wu(e, t) {
 	if (Math.abs(e.currentTime - t) < .01 && e.readyState >= 2) return;
-	let n = Vu(e, "seeked");
+	let n = Uu(e, "seeked");
 	e.currentTime = t, await n;
 }
-async function Uu(e) {
-	await Hu(e, Math.min(e.duration || 0, 3) / 2);
+async function Gu(e) {
+	await Wu(e, Math.min(e.duration || 0, 3) / 2);
 	let t = document.createElement("canvas");
 	t.width = e.videoWidth, t.height = e.videoHeight, t.getContext("2d").drawImage(e, 0, 0, t.width, t.height);
 	let n = await new Promise((e) => t.toBlob(e, "image/jpeg", .92));
 	if (!n) throw Error("live-decode");
 	return new File([n], "live-key-frame.jpg", { type: "image/jpeg" });
 }
-async function Wu(e, t, n, r, i) {
+async function Ku(e, t, n, r, i) {
 	let a = Math.min(1, n / Math.max(e.videoWidth, e.videoHeight)), o = document.createElement("canvas");
 	o.width = Math.max(2, Math.round(e.videoWidth * a / 2) * 2), o.height = Math.max(2, Math.round(e.videoHeight * a / 2) * 2);
 	let s = o.getContext("2d");
@@ -10278,43 +10296,53 @@ async function Wu(e, t, n, r, i) {
 	s.imageSmoothingQuality = "high";
 	let c = () => s.drawImage(e, 0, 0, o.width, o.height);
 	c();
-	let l = o.captureStream(24), u = [], d = new MediaRecorder(l, {
-		mimeType: t,
-		videoBitsPerSecond: r
-	});
-	d.addEventListener("dataavailable", (e) => {
-		e.data?.size && u.push(e.data);
-	});
-	let f = new Promise((e) => d.addEventListener("stop", e, { once: !0 })), p = 0, m = !0, h = () => {
-		m && (c(), p = e.requestVideoFrameCallback ? e.requestVideoFrameCallback(h) : requestAnimationFrame(h));
-	};
-	d.start(250);
+	let l = o.captureStream(24);
 	try {
-		await e.play();
-	} catch (e) {
-		throw d.stop(), Error("live-decode", { cause: e });
-	}
-	h(), await new Promise((t) => {
-		let n = () => {
-			e.ended || e.currentTime >= i ? t() : setTimeout(n, 30);
+		let n = [], a = new MediaRecorder(l, {
+			mimeType: t,
+			videoBitsPerSecond: r
+		});
+		a.addEventListener("dataavailable", (e) => {
+			e.data?.size && n.push(e.data);
+		});
+		let s = new Promise((e) => a.addEventListener("stop", e, { once: !0 })), u = 0, d = !1;
+		a.addEventListener("error", () => {
+			d = !0;
+		});
+		let f = () => {
+			try {
+				c(), u = requestAnimationFrame(f);
+			} catch {
+				d = !0;
+			}
 		};
-		n();
-	}), m = !1, e.pause(), e.cancelVideoFrameCallback ? e.cancelVideoFrameCallback(p) : cancelAnimationFrame(p), c(), d.stop(), await f, l.getTracks().forEach((e) => e.stop());
-	let g = new Blob(u, { type: t.split(";")[0] });
-	if (!g.size) throw Error("live-decode");
-	return {
-		blob: g,
-		width: o.width,
-		height: o.height
-	};
+		try {
+			a.start(), f(), await Hu(e);
+			let t = Date.now() + Math.ceil(i * 1e3) + 5e3;
+			for (; !d && !e.ended && e.currentTime < i && Date.now() < t;) await new Promise((e) => setTimeout(e, 30));
+			if (d || !e.ended && e.currentTime < i) throw Error("live-encode");
+			a.state !== "inactive" && a.stop(), await Vu(s, 5e3, "live-encode");
+		} finally {
+			cancelAnimationFrame(u), e.pause(), a.state !== "inactive" && a.stop();
+		}
+		let p = (a.mimeType || t).split(";")[0], m = new Blob(n, { type: p });
+		if (d || !m.size) throw Error("live-encode");
+		return {
+			blob: m,
+			width: o.width,
+			height: o.height
+		};
+	} finally {
+		l.getTracks().forEach((e) => e.stop());
+	}
 }
-async function Gu(e, { poster: t = !1, onProgress: n = (() => {}) } = {}) {
+async function qu(e, { poster: t = !1, onProgress: n = (() => {}) } = {}) {
 	if (!e || !e.size) throw Error("live-format");
 	if (e.size > 0xc800000) throw Error("live-file-size");
 	let r = Bu();
-	if (!r) throw Error("live-recorder");
+	if (!r.length || typeof HTMLCanvasElement.prototype.captureStream != "function") throw Error("live-recorder");
 	let i = URL.createObjectURL(e), a = document.createElement("video");
-	a.muted = !0, a.playsInline = !0, a.preload = "auto", a.crossOrigin = "anonymous", Object.assign(a.style, {
+	a.defaultMuted = !0, a.muted = !0, a.playsInline = !0, a.preload = "auto", Object.assign(a.style, {
 		position: "fixed",
 		left: "-9999px",
 		top: "0",
@@ -10324,40 +10352,50 @@ async function Gu(e, { poster: t = !1, onProgress: n = (() => {}) } = {}) {
 		pointerEvents: "none"
 	}), document.body.append(a);
 	try {
-		let o = Vu(a, "loadeddata");
-		a.src = i, await o;
-		let s = a.videoWidth, c = a.videoHeight;
-		if (!s || !c) throw Error("live-decode");
-		let l = Number.isFinite(a.duration) ? a.duration : 3;
-		if (l > 15) throw Error("live-duration");
-		let u = t ? await Uu(a) : void 0, d = Math.min(l, 3), f = Math.round(Iu * 8 / d * .85), p;
+		a.src = i, await Hu(a), a.pause();
+		let o = a.videoWidth, s = a.videoHeight;
+		if (!o || !s) throw Error("live-decode");
+		let c = a.duration;
+		if (!Number.isFinite(c) || c <= 0 || c > 15) throw Error("live-duration");
+		let l = t ? await Gu(a) : void 0, u = Math.min(c, 3), d = Math.round(Iu * 8 / u * .85), f, p = 0;
 		for (let [e, t] of Lu.entries()) {
-			if (n(e), await Hu(a, 0), p = await Wu(a, r, t.edge, Math.max(12e4, Math.round(f * t.factor)), d), p.blob.size <= Iu) break;
-			f = Math.round(f * Iu / p.blob.size * .9);
+			for (n(e); p < r.length;) {
+				await Wu(a, 0);
+				try {
+					f = await Ku(a, r[p], t.edge, Math.max(12e4, Math.round(d * t.factor)), u);
+					break;
+				} catch (e) {
+					if (e?.message === "live-decode" || e?.message === "live-playback") throw e;
+					p++;
+				}
+			}
+			if (p === r.length) throw Error("live-encode");
+			if (f.blob.size <= Iu) break;
+			d = Math.round(d * Iu / f.blob.size * .9);
 		}
-		if (!p || p.blob.size > 163840) throw Error("live-size");
-		let m = r.startsWith("video/mp4") ? "video/mp4" : "video/webm";
+		if (!f || f.blob.size > 163840) throw Error("live-size");
+		let m = f.blob.type;
 		return {
-			blob: new Blob([p.blob], { type: m }),
+			blob: f.blob,
 			mime: m,
 			extension: m === "video/mp4" ? "mp4" : "webm",
-			width: p.width,
-			height: p.height,
-			duration: d,
+			width: f.width,
+			height: f.height,
+			duration: u,
 			originalBytes: e.size,
-			poster: u
+			poster: l
 		};
 	} finally {
 		a.pause(), a.removeAttribute("src"), a.load(), a.remove(), URL.revokeObjectURL(i);
 	}
 }
-var Ku = "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"5.6\"/><circle cx=\"12\" cy=\"12\" r=\"9\" stroke-dasharray=\"1.2 2.1\"/></svg>";
-function qu(e, t, { label: n = "LIVE", playLabel: r = "Play Live Photo", button: i = !1 } = {}) {
+var Ju = "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"5.6\"/><circle cx=\"12\" cy=\"12\" r=\"9\" stroke-dasharray=\"1.2 2.1\"/></svg>";
+function Yu(e, t, { label: n = "LIVE", playLabel: r = "Play Live Photo", button: i = !1 } = {}) {
 	e.classList.add("moment-live");
 	let a = document.createElement("video");
 	a.className = "moment-live-video", a.muted = !0, a.defaultMuted = !0, a.playsInline = !0, a.preload = "none", a.setAttribute("muted", ""), a.setAttribute("playsinline", ""), a.setAttribute("aria-hidden", "true"), a.tabIndex = -1, a.disablePictureInPicture = !0, a.src = t;
 	let o = document.createElement(i ? "button" : "span");
-	o.className = "moment-live-badge", o.innerHTML = `${Ku}<span>${n}</span>`, i ? (o.type = "button", o.setAttribute("aria-label", r), o.title = r) : o.setAttribute("aria-hidden", "true"), e.append(a, o);
+	o.className = "moment-live-badge", o.innerHTML = `${Ju}<span>${n}</span>`, i ? (o.type = "button", o.setAttribute("aria-label", r), o.title = r) : o.setAttribute("aria-hidden", "true"), e.append(a, o);
 	let s = !1, c = () => {
 		s = !0, e.isConnected && (a.readyState < 2 && e.classList.add("is-loading"), a.currentTime = 0, a.play().then(() => {
 			s ? (e.classList.remove("is-loading"), e.classList.add("is-playing")) : a.pause();
@@ -10397,50 +10435,50 @@ function qu(e, t, { label: n = "LIVE", playLabel: r = "Play Live Photo", button:
 	};
 }
 // src/libs/account-blog.ts
-var Ju = /* @__PURE__ */ new Map();
-function Yu(e) {
-	let t = Ju.get(e.dataset.blogWebsite || "");
+var Xu = /* @__PURE__ */ new Map();
+function Zu(e) {
+	let t = Xu.get(e.dataset.blogWebsite || "");
 	e.hidden = !1, t ? (e.href = t, e.textContent = t.replace(/^https?:\/\//, "").replace(/\/$/, ""), e.target = "_blank", e.rel = "noopener noreferrer") : (e.href = "#", e.textContent = e.dataset.blogPlaceholder || "绑定网址");
 }
-function Xu(e, t = !1) {
+function Qu(e, t = !1) {
 	let n = document.createElement("a");
-	return n.className = "roy-blog-website", n.dataset.blogWebsite = e || "", n.dataset.blogPlaceholder = t ? "Link website" : "绑定网址", Yu(n), n;
+	return n.className = "roy-blog-website", n.dataset.blogWebsite = e || "", n.dataset.blogPlaceholder = t ? "Link website" : "绑定网址", Zu(n), n;
 }
-function Zu() {
-	document.querySelectorAll("[data-blog-website]").forEach(Yu), document.querySelectorAll("[data-blog-badge]").forEach((e) => {
-		e.hidden = !Ju.has(e.dataset.blogBadge || "");
+function $u() {
+	document.querySelectorAll("[data-blog-website]").forEach(Zu), document.querySelectorAll("[data-blog-badge]").forEach((e) => {
+		e.hidden = !Xu.has(e.dataset.blogBadge || "");
 	}), document.querySelectorAll("[data-blog-avatar]").forEach((e) => {
-		let t = Ju.get(e.dataset.blogAvatar || "");
+		let t = Xu.get(e.dataset.blogAvatar || "");
 		t ? (e.href = t, e.target = "_blank", e.rel = "noopener noreferrer", e.setAttribute("aria-label", e.dataset.blogLabel || "Visit blog")) : (e.removeAttribute("href"), e.removeAttribute("target"), e.removeAttribute("aria-label"));
 	});
 }
-function Qu(e, t = !1) {
+function ed(e, t = !1) {
 	let n = document.createElement("span");
-	return n.className = "roy-blog-badge", n.dataset.blogBadge = e || "", n.hidden = !Ju.has(e || ""), n.setAttribute("role", "img"), n.setAttribute("aria-label", t ? "Blog linked" : "已绑定博客"), n.title = t ? "Blog linked" : "已绑定博客", n;
+	return n.className = "roy-blog-badge", n.dataset.blogBadge = e || "", n.hidden = !Xu.has(e || ""), n.setAttribute("role", "img"), n.setAttribute("aria-label", t ? "Blog linked" : "已绑定博客"), n.title = t ? "Blog linked" : "已绑定博客", n;
 }
-function $u(e, t, n, r = !1) {
+function td(e, t, n, r = !1) {
 	let i = document.createElement("a");
 	i.className = "roy-blog-avatar-link", i.dataset.blogAvatar = t || "", i.dataset.blogLabel = r ? `Visit ${n}’s blog` : `访问 ${n} 的博客`, i.append(e);
-	let a = Ju.get(t || "");
+	let a = Xu.get(t || "");
 	return a && (i.href = a, i.target = "_blank", i.rel = "noopener noreferrer", i.setAttribute("aria-label", i.dataset.blogLabel)), i;
 }
-async function ed(e, t) {
+async function nd(e, t) {
 	let n = [...new Set(t.filter((e) => !!e))];
 	for (let t = 0; t < n.length; t += 50) {
 		let r = n.slice(t, t + 50);
 		try {
 			let { data: t, error: n } = await e.from("roy_top_blogs").select("user_id,blog_url").in("user_id", r).abortSignal(AbortSignal.timeout(1e4));
 			if (n) continue;
-			r.forEach((e) => Ju.delete(e));
+			r.forEach((e) => Xu.delete(e));
 			for (let e of t || []) {
 				let t = _u(e.blog_url);
-				t && Ju.set(e.user_id, t);
+				t && Xu.set(e.user_id, t);
 			}
 		} catch {}
 	}
-	Zu();
+	$u();
 }
-var td = class extends HTMLElement {
+var rd = class extends HTMLElement {
 	api;
 	user = null;
 	version = 0;
@@ -10486,10 +10524,10 @@ var td = class extends HTMLElement {
 	}
 	async identity(e) {
 		let t = ++this.version;
-		this.user = e, this.hidden = !e, this.el("[data-blog-form]").hidden = !0, this.status(""), e && (await ed(this.api, [e.id]), t === this.version && this.paint());
+		this.user = e, this.hidden = !e, this.el("[data-blog-form]").hidden = !0, this.status(""), e && (await nd(this.api, [e.id]), t === this.version && this.paint());
 	}
 	paint() {
-		let e = Ju.get(this.user?.id || "") || "";
+		let e = Xu.get(this.user?.id || "") || "";
 		this.el("[data-blog-edit]").textContent = this.t(e ? "修改博客网址" : "绑定网址", e ? "Edit blog URL" : "Link website"), this.el("[data-blog-edit]").hidden = !!e;
 		let t = this.el("[data-blog-current]");
 		t.hidden = !e, t.textContent = e, t.title = this.t("点击修改博客网址", "Click to edit your blog URL"), t.removeAttribute("target"), e ? t.href = e : t.removeAttribute("href"), this.el("[name=blog-url]").value = e, this.el("[data-blog-remove]").hidden = !e, this.querySelectorAll("button").forEach((e) => e.disabled = this.busy);
@@ -10508,7 +10546,7 @@ var td = class extends HTMLElement {
 				}, { onConflict: "user_id" });
 				if (r.error) throw r.error;
 				if (this.user?.id !== t.id) return;
-				e ? Ju.delete(t.id) : Ju.set(t.id, n), Zu(), this.el("[data-blog-form]").hidden = !0, this.status(this.t(e ? "已解除博客绑定。" : "博客网址已绑定。", e ? "Blog unlinked." : "Blog URL linked."));
+				e ? Xu.delete(t.id) : Xu.set(t.id, n), $u(), this.el("[data-blog-form]").hidden = !0, this.status(this.t(e ? "已解除博客绑定。" : "博客网址已绑定。", e ? "Blog unlinked." : "Blog URL linked."));
 			} catch {
 				this.status(this.t("暂时无法保存博客网址，请稍后重试。", "Could not save your blog URL. Please try again."));
 			} finally {
@@ -10517,40 +10555,40 @@ var td = class extends HTMLElement {
 		}
 	}
 };
-customElements.get("roy-blog-settings") || customElements.define("roy-blog-settings", td);
+customElements.get("roy-blog-settings") || customElements.define("roy-blog-settings", rd);
 // src/libs/account-avatar.ts
-var nd = /* @__PURE__ */ new Map(), rd = (e) => typeof e == "string" && e.length <= 22e3 && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(e);
-function id(e) {
-	let t = nd.get(e.dataset.avatarUser || "");
+var id = /* @__PURE__ */ new Map(), ad = (e) => typeof e == "string" && e.length <= 22e3 && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(e);
+function od(e) {
+	let t = id.get(e.dataset.avatarUser || "");
 	e.style.backgroundImage = t ? `url("${t}")` : "", e.style.backgroundSize = "cover", e.style.backgroundPosition = "center", e.textContent = t ? "" : e.dataset.avatarInitial || "R";
 }
-function ad(e, t, n = "") {
+function sd(e, t, n = "") {
 	let r = document.createElement("span");
-	return r.className = "roy-account-avatar " + n, r.dataset.avatarUser = e || "", r.dataset.avatarInitial = [...t][0] || "R", r.setAttribute("aria-hidden", "true"), id(r), r;
+	return r.className = "roy-account-avatar " + n, r.dataset.avatarUser = e || "", r.dataset.avatarInitial = [...t][0] || "R", r.setAttribute("aria-hidden", "true"), od(r), r;
 }
-function od() {
-	document.querySelectorAll("[data-avatar-user]").forEach(id);
+function cd() {
+	document.querySelectorAll("[data-avatar-user]").forEach(od);
 }
-async function sd(e, t) {
+async function ld(e, t) {
 	let n = [...new Set(t.filter((e) => !!e))];
 	for (let t = 0; t < n.length; t += 50) {
 		let r = n.slice(t, t + 50);
 		try {
 			let { data: t, error: n } = await e.from("roy_top_avatars").select("user_id,avatar_data").in("user_id", r).abortSignal(AbortSignal.timeout(1e4));
 			if (n) continue;
-			for (let e of r) nd.delete(e);
-			for (let e of t || []) rd(e.avatar_data) && nd.set(e.user_id, e.avatar_data);
+			for (let e of r) id.delete(e);
+			for (let e of t || []) ad(e.avatar_data) && id.set(e.user_id, e.avatar_data);
 		} catch {}
 	}
-	od();
+	cd();
 }
-function cd(e) {
+function ud(e) {
 	return new Promise((t, n) => {
 		let r = new FileReader();
 		r.onload = () => t(String(r.result)), r.onerror = () => n(Error("read")), r.readAsDataURL(e);
 	});
 }
-async function ld(e) {
+async function dd(e) {
 	if (![
 		"image/jpeg",
 		"image/png",
@@ -10583,8 +10621,8 @@ async function ld(e) {
 			]) {
 				let t = await new Promise((t) => a.toBlob(t, "image/webp", e));
 				if (t && t.type === "image/webp" || (t = await new Promise((t) => a.toBlob(t, "image/jpeg", e))), t && t.size <= 16384) {
-					let e = await cd(t);
-					if (rd(e)) return {
+					let e = await ud(t);
+					if (ad(e)) return {
 						data: e,
 						bytes: t.size,
 						edge: a.width
@@ -10597,7 +10635,7 @@ async function ld(e) {
 		URL.revokeObjectURL(t), n.src = "";
 	}
 }
-var ud = class extends HTMLElement {
+var fd = class extends HTMLElement {
 	api;
 	user = null;
 	version = 0;
@@ -10638,21 +10676,21 @@ var ud = class extends HTMLElement {
 		let t = ++this.version;
 		if (this.user = e, this.hidden = !e, this.status(""), !e) return;
 		let { data: n } = await this.api.from("roy_top_profiles").select("nickname").eq("user_id", e.id).maybeSingle();
-		await sd(this.api, [e.id]), t === this.version && (this.el("[data-avatar-preview]").replaceChildren(ad(e.id, n?.nickname || "R")), this.updateButtons());
+		await ld(this.api, [e.id]), t === this.version && (this.el("[data-avatar-preview]").replaceChildren(sd(e.id, n?.nickname || "R")), this.updateButtons());
 	}
 	updateButtons() {
-		let e = !!nd.get(this.user?.id || "");
+		let e = !!id.get(this.user?.id || "");
 		this.el("[data-avatar-choose]").textContent = this.t(e ? "更换头像" : "设置头像", e ? "Change avatar" : "Set avatar"), this.el("[data-avatar-remove]").hidden = !e, this.querySelectorAll(".roy-avatar-settings-row button").forEach((e) => e.disabled = this.busy);
 	}
 	changed(e, t) {
-		t ? nd.set(e, t) : nd.delete(e), od(), window.dispatchEvent(new CustomEvent("roy-avatar-changed", { detail: { userId: e } })), this.updateButtons();
+		t ? id.set(e, t) : id.delete(e), cd(), window.dispatchEvent(new CustomEvent("roy-avatar-changed", { detail: { userId: e } })), this.updateButtons();
 	}
 	async choose() {
 		let e = this.el("input[type=file]").files?.[0], t = this.user;
 		if (e && t && !this.busy) {
 			this.busy = !0, this.updateButtons(), this.status(this.t("正在压缩…", "Optimizing…"));
 			try {
-				let n = await ld(e);
+				let n = await dd(e);
 				if (this.user?.id !== t.id) return;
 				this.status(this.t("正在保存…", "Saving…"));
 				let { error: r } = await this.api.from("roy_top_avatars").upsert({
@@ -10685,13 +10723,13 @@ var ud = class extends HTMLElement {
 		}
 	}
 };
-customElements.get("roy-avatar-settings") || customElements.define("roy-avatar-settings", ud);
+customElements.get("roy-avatar-settings") || customElements.define("roy-avatar-settings", fd);
 // src/libs/moments-client.ts
 function $(e, t = "", n) {
 	let r = document.createElement(e);
 	return r.className = t, n !== void 0 && (r.textContent = n), r;
 }
-function dd(e, t = !1) {
+function pd(e, t = !1) {
 	let n = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 	for (let [e, r] of Object.entries({
 		width: "16",
@@ -10705,7 +10743,7 @@ function dd(e, t = !1) {
 	let r = document.createElementNS(n.namespaceURI, "path");
 	return r.setAttribute("d", e === "heart" ? "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" : "M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8v.5Z"), n.append(r), n;
 }
-var fd = class extends HTMLElement {
+var md = class extends HTMLElement {
 	api;
 	user;
 	nickname = "";
@@ -11003,7 +11041,7 @@ var fd = class extends HTMLElement {
 				if (n.error) throw n.error;
 				if (r.error) throw r.error;
 				this.nickname = n.data?.nickname ?? "", this.admin = r.data === !0, this.canPublish = !i.error && i.data === !0, this.el("[data-compose-open]").hidden = !this.canPublish, this.el("[data-identity]").textContent = this.nickname || this.t("请先设置昵称", "Set your nickname first"), this.querySelector("[data-composer-website]")?.remove();
-				let a = Xu(this.user?.id, this.en);
+				let a = Qu(this.user?.id, this.en);
 				a.dataset.composerWebsite = "", a.className = "moment-composer-website", a.title = this.t("点击修改博客网址", "Click to edit your blog URL"), a.addEventListener("click", (e) => {
 					e.preventDefault();
 					let t = this.querySelector(".moment-account-settings");
@@ -11080,7 +11118,7 @@ var fd = class extends HTMLElement {
 		let r = this.el("[data-photo-status]");
 		r.hidden = !1, r.textContent = this.t("正在处理实况视频，请保持页面打开…", "Processing the Live Photo motion. Keep this page open…"), this.setMediaPickersDisabled(!0);
 		try {
-			let i = await Gu(t, { onProgress: (e) => {
+			let i = await qu(t, { onProgress: (e) => {
 				n === this.photoJob && (r.textContent = e ? this.t(`正在进一步压缩实况视频（第 ${e + 1} 次）…`, `Compressing the motion further (pass ${e + 1})…`) : this.t("正在处理实况视频，请保持页面打开…", "Processing the Live Photo motion. Keep this page open…"));
 			} });
 			if (n !== this.photoJob) return;
@@ -11101,7 +11139,7 @@ var fd = class extends HTMLElement {
 				originalBytes: i.originalBytes
 			}, this.livePreviewURL = URL.createObjectURL(i.blob);
 			let o = this.el("[data-photo-draft]"), s = this.el("[data-photo-preview]");
-			s.src = this.photoPreviewURL, qu(o, this.livePreviewURL, {
+			s.src = this.photoPreviewURL, Yu(o, this.livePreviewURL, {
 				label: "LIVE",
 				playLabel: this.t("播放实况", "Play Live Photo"),
 				button: !0
@@ -11112,8 +11150,10 @@ var fd = class extends HTMLElement {
 			if (n === this.photoJob) {
 				let t = e?.message;
 				r.textContent = this.t(...{
-					"live-recorder": ["这个浏览器无法转换视频，请用 Mac 或 iPhone 上的 Safari，或最新版 Chrome。", "This browser cannot convert video. Use Safari on a Mac or iPhone, or a current Chrome."],
-					"live-decode": ["浏览器无法读取这段视频（HEVC 需 Safari），可以换 Safari 再试，或先导出为 MP4。", "This browser cannot read the clip (HEVC needs Safari). Try Safari, or export it as MP4 first."],
+					"live-recorder": ["当前浏览器不支持网页视频压缩。", "This browser does not support in-page video compression."],
+					"live-decode": ["这段视频无法解码。请在相册确认它能播放，或将视频转换为 H.264 编码后重试。", "This clip could not be decoded. Check that it plays in Photos, or convert the clip to H.264 and retry."],
+					"live-playback": ["视频未能开始播放。请保持页面在前台，然后重新选择视频。", "The clip could not start playing. Keep this page open and select the clip again."],
+					"live-encode": ["视频已读取，但压缩失败。请重新选择一段较短的视频。", "The clip was readable, but compression failed. Select a shorter clip and retry."],
 					"live-duration": ["实况视频应在 15 秒以内。", "The Live Photo clip should be 15 seconds or shorter."],
 					"live-file-size": ["这段视频超过 200MB，请选择实况照片的短视频。", "This clip exceeds 200 MB. Choose the short Live Photo clip."],
 					"live-size": ["实况照片压缩后仍超过 250KB，换一张画面更简单的试试。", "This Live Photo is still over 250 KB after compression. Try a simpler scene."],
@@ -11231,7 +11271,7 @@ var fd = class extends HTMLElement {
 			let i = this.liveSource(e);
 			if (i) {
 				let e = $("span", "moment-cover-frame");
-				e.append(t), n.append(e), qu(e, i, { label: "LIVE" }), n.setAttribute("aria-label", this.t("展开这条实况照片记录", "Open this Live Photo entry"));
+				e.append(t), n.append(e), Yu(e, i, { label: "LIVE" }), n.setAttribute("aria-label", this.t("展开这条实况照片记录", "Open this Live Photo entry"));
 			}
 		} else n.classList.add("moment-text-cover"), n.append($("span", "moment-text-excerpt", this.t("文字记录", "Text entry")));
 		return t.append(n), e.pinned && t.append($("span", "moment-photo-pin", this.t("置顶", "Pinned"))), t;
@@ -11257,7 +11297,7 @@ var fd = class extends HTMLElement {
 			});
 			if (n !== this.version) return;
 			if (!Array.isArray(r)) throw Error("Invalid feed");
-			if (this.captureDrafts(), this.posts = e ? r : [...this.posts, ...r.filter((e) => !this.posts.some((t) => t.id === e.id))], this.more = r.length === 20, await Promise.all([sd(this.api, this.posts.map((e) => e.user_id)), ed(this.api, this.posts.map((e) => e.user_id))]), n !== this.version) return;
+			if (this.captureDrafts(), this.posts = e ? r : [...this.posts, ...r.filter((e) => !this.posts.some((t) => t.id === e.id))], this.more = r.length === 20, await Promise.all([ld(this.api, this.posts.map((e) => e.user_id)), nd(this.api, this.posts.map((e) => e.user_id))]), n !== this.version) return;
 			this.renderFeed(), t || this.status();
 		} catch (e) {
 			n === this.version && !t && this.status(!this.user && e?.code === "42501" ? this.t("游客浏览尚未启用，Moments数据服务需要更新。", "Guest browsing is not enabled yet. The Moments data service needs an update.") : this.failure(e), !0);
@@ -11266,7 +11306,7 @@ var fd = class extends HTMLElement {
 		}
 	}
 	metadata(e) {
-		let t = $("div", "moment-meta"), n = $u(ad(e.user_id, e.author_name, "moment-avatar"), e.user_id, e.author_name, this.en), r = $("div", "min-w-0"), i = $("time", "moment-date");
+		let t = $("div", "moment-meta"), n = td(sd(e.user_id, e.author_name, "moment-avatar"), e.user_id, e.author_name, this.en), r = $("div", "min-w-0"), i = $("time", "moment-date");
 		i.dateTime = e.created_at, i.textContent = new Date(e.created_at).toLocaleString(this.en ? "en-GB" : "zh-CN", {
 			month: "short",
 			day: "numeric",
@@ -11275,7 +11315,7 @@ var fd = class extends HTMLElement {
 			minute: "2-digit"
 		});
 		let a = $("h3", "moment-author roy-blog-name", e.author_name);
-		a.append(Qu(e.user_id, this.en)), r.append(a, i);
+		a.append(ed(e.user_id, this.en)), r.append(a, i);
 		let o = Tu.find((t) => t.value === e.weather);
 		if (o) {
 			let e = $("span", "moment-weather-badge"), t = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -11314,7 +11354,7 @@ var fd = class extends HTMLElement {
 			let r = this.liveSource(e);
 			if (r) {
 				let e = $("span", "moment-live-stage");
-				e.append(n), t.prepend(e), qu(e, r, {
+				e.append(n), t.prepend(e), Yu(e, r, {
 					label: "LIVE",
 					playLabel: this.t("播放实况", "Play Live Photo"),
 					button: !0
@@ -11348,11 +11388,11 @@ var fd = class extends HTMLElement {
 				l.disabled = !1;
 			}
 		}), u = () => {
-			l.replaceChildren(dd("heart", e.liked), $("span", "", String(e.like_count))), l.setAttribute("aria-pressed", String(e.liked)), l.setAttribute("aria-label", this.t(`${e.liked ? "取消点赞" : "点赞"}，${e.like_count}`, `${e.liked ? "Unlike" : "Like"}, ${e.like_count}`));
+			l.replaceChildren(pd("heart", e.liked), $("span", "", String(e.like_count))), l.setAttribute("aria-pressed", String(e.liked)), l.setAttribute("aria-label", this.t(`${e.liked ? "取消点赞" : "点赞"}，${e.like_count}`, `${e.liked ? "Unlike" : "Like"}, ${e.like_count}`));
 		};
 		u();
 		let d = this.button("", () => this.openThread(t, e));
-		if (d.append(dd("reply"), $("span", "", n ? this.t("回复", "Reply") : this.t(`回复 ${e.reply_count}`, `Replies ${e.reply_count}`))), d.dataset.replyCount = String(!n), c.append(l, d), !n && this.admin && this.manage && c.append(this.button(e.pinned ? this.t("取消置顶", "Unpin") : this.t("置顶", "Pin"), async () => {
+		if (d.append(pd("reply"), $("span", "", n ? this.t("回复", "Reply") : this.t(`回复 ${e.reply_count}`, `Replies ${e.reply_count}`))), d.dataset.replyCount = String(!n), c.append(l, d), !n && this.admin && this.manage && c.append(this.button(e.pinned ? this.t("取消置顶", "Unpin") : this.t("置顶", "Pin"), async () => {
 			try {
 				await this.rpc("roy_moment_manage", {
 					target_id: e.id,
@@ -11490,7 +11530,7 @@ var fd = class extends HTMLElement {
 				page_offset: t ? 0 : n.rows.length
 			});
 			if (r !== this.version) return;
-			n.rows = t ? i : [...n.rows, ...i.filter((e) => !n.rows.some((t) => t.id === e.id))], n.more = i.length === 50, await Promise.all([sd(this.api, i.map((e) => e.user_id)), ed(this.api, i.map((e) => e.user_id))]);
+			n.rows = t ? i : [...n.rows, ...i.filter((e) => !n.rows.some((t) => t.id === e.id))], n.more = i.length === 50, await Promise.all([ld(this.api, i.map((e) => e.user_id)), nd(this.api, i.map((e) => e.user_id))]);
 		} catch (e) {
 			r === this.version && this.status(this.failure(e), !0);
 		} finally {
@@ -11499,14 +11539,14 @@ var fd = class extends HTMLElement {
 	}
 };
 // src/libs/photo-client.ts
-customElements.get("roy-moments") || customElements.define("roy-moments", fd), ei.configured && gu().then((e) => {
+customElements.get("roy-moments") || customElements.define("roy-moments", md), ei.configured && gu().then((e) => {
 	Object.assign(window, {
 		RoyPhotoClient: e,
 		RoyPhotoWeathers: Tu,
 		RoyRichComments: Lr,
 		RoyPhotoAvatars: {
-			create: ad,
-			load: (t) => sd(e, t)
+			create: sd,
+			load: (t) => ld(e, t)
 		}
 	}), window.dispatchEvent(new Event("roy-photo-ready"));
 });
