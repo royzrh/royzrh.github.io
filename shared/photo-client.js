@@ -10205,21 +10205,21 @@ async function Mu(e, { target: t = 163840, maxEdge: n = 1600 } = {}) {
 	}
 }
 // src/libs/moment-live.mjs
-var Nu = "moment-live", Pu = 204800, Fu = 256e3, Iu = 122880, Lu = [
+var Nu = "moment-live", Pu = 774144, Fu = 460800, Iu = 64e3, Lu = [
 	{
-		edge: 640,
+		edge: 1080,
 		factor: 1
 	},
 	{
-		edge: 540,
+		edge: 900,
 		factor: .8
 	},
 	{
-		edge: 480,
+		edge: 720,
 		factor: .6
 	},
 	{
-		edge: 400,
+		edge: 540,
 		factor: .45
 	}
 ];
@@ -10232,8 +10232,8 @@ function zu(e) {
 function Bu() {
 	return typeof MediaRecorder > "u" ? [] : [
 		"video/mp4",
-		"video/mp4;codecs=avc1",
-		"video/webm;codecs=vp8",
+		"video/mp4;codecs=\"avc1,mp4a.40.2\"",
+		"video/webm;codecs=\"vp8,opus\"",
 		"video/webm"
 	].filter((e) => {
 		try {
@@ -10288,61 +10288,65 @@ async function Gu(e) {
 	if (!n) throw Error("live-decode");
 	return new File([n], "live-key-frame.jpg", { type: "image/jpeg" });
 }
-async function Ku(e, t, n, r, i) {
-	let a = Math.min(1, n / Math.max(e.videoWidth, e.videoHeight)), o = document.createElement("canvas");
-	o.width = Math.max(2, Math.round(e.videoWidth * a / 2) * 2), o.height = Math.max(2, Math.round(e.videoHeight * a / 2) * 2);
-	let s = o.getContext("2d");
-	if (!s) throw Error("live-decode");
-	s.imageSmoothingQuality = "high";
-	let c = () => s.drawImage(e, 0, 0, o.width, o.height);
-	c();
-	let l = o.captureStream(24);
+async function Ku(e, t, n, r, i, a) {
+	let o = Math.min(1, r / Math.max(e.videoWidth, e.videoHeight)), s = document.createElement("canvas");
+	s.width = Math.max(2, Math.round(e.videoWidth * o / 2) * 2), s.height = Math.max(2, Math.round(e.videoHeight * o / 2) * 2);
+	let c = s.getContext("2d");
+	if (!c) throw Error("live-decode");
+	c.imageSmoothingQuality = "high";
+	let l = () => c.drawImage(e, 0, 0, s.width, s.height);
+	l();
+	let u = s.captureStream(24);
 	try {
-		let n = [], a = new MediaRecorder(l, {
-			mimeType: t,
-			videoBitsPerSecond: r
+		let r = [];
+		u.addTrack(t.clone());
+		let o = new MediaRecorder(u, {
+			mimeType: n,
+			videoBitsPerSecond: i,
+			audioBitsPerSecond: Iu
 		});
-		a.addEventListener("dataavailable", (e) => {
-			e.data?.size && n.push(e.data);
+		o.addEventListener("dataavailable", (e) => {
+			e.data?.size && r.push(e.data);
 		});
-		let s = new Promise((e) => a.addEventListener("stop", e, { once: !0 })), u = 0, d = !1;
-		a.addEventListener("error", () => {
-			d = !0;
+		let c = new Promise((e) => o.addEventListener("stop", e, { once: !0 })), d = 0, f = !1;
+		o.addEventListener("error", () => {
+			f = !0;
 		});
-		let f = () => {
+		let p = () => {
 			try {
-				c(), u = requestAnimationFrame(f);
+				l(), d = requestAnimationFrame(p);
 			} catch {
-				d = !0;
+				f = !0;
 			}
 		};
 		try {
-			a.start(), f(), await Hu(e);
-			let t = Date.now() + Math.ceil(i * 1e3) + 5e3;
-			for (; !d && !e.ended && e.currentTime < i && Date.now() < t;) await new Promise((e) => setTimeout(e, 30));
-			if (d || !e.ended && e.currentTime < i) throw Error("live-encode");
-			a.state !== "inactive" && a.stop(), await Vu(s, 5e3, "live-encode");
+			o.start(), p(), await Hu(e);
+			let t = Date.now() + Math.ceil(a * 1e3) + 5e3;
+			for (; !f && !e.ended && e.currentTime < a && Date.now() < t;) await new Promise((e) => setTimeout(e, 30));
+			if (f || !e.ended && e.currentTime < a) throw Error("live-encode");
+			o.state !== "inactive" && o.stop(), await Vu(c, 5e3, "live-encode");
 		} finally {
-			cancelAnimationFrame(u), e.pause(), a.state !== "inactive" && a.stop();
+			cancelAnimationFrame(d), e.pause(), o.state !== "inactive" && o.stop();
 		}
-		let p = (a.mimeType || t).split(";")[0], m = new Blob(n, { type: p });
-		if (d || !m.size) throw Error("live-encode");
+		let m = (o.mimeType || n).split(";")[0], h = new Blob(r, { type: m });
+		if (f || !h.size) throw Error("live-encode");
 		return {
-			blob: m,
-			width: o.width,
-			height: o.height
+			blob: h,
+			width: s.width,
+			height: s.height
 		};
 	} finally {
-		l.getTracks().forEach((e) => e.stop());
+		u.getTracks().forEach((e) => e.stop());
 	}
 }
 async function qu(e, { poster: t = !1, onProgress: n = (() => {}) } = {}) {
 	if (!e || !e.size) throw Error("live-format");
+	if (typeof AudioContext > "u") throw Error("live-audio");
 	if (e.size > 0xc800000) throw Error("live-file-size");
 	let r = Bu();
 	if (!r.length || typeof HTMLCanvasElement.prototype.captureStream != "function") throw Error("live-recorder");
 	let i = URL.createObjectURL(e), a = document.createElement("video");
-	a.defaultMuted = !0, a.muted = !0, a.playsInline = !0, a.preload = "auto", Object.assign(a.style, {
+	a.playsInline = !0, a.preload = "auto", Object.assign(a.style, {
 		position: "fixed",
 		left: "-9999px",
 		top: "0",
@@ -10351,49 +10355,55 @@ async function qu(e, { poster: t = !1, onProgress: n = (() => {}) } = {}) {
 		opacity: "0",
 		pointerEvents: "none"
 	}), document.body.append(a);
+	let o;
 	try {
-		a.src = i, await Hu(a), a.pause();
-		let o = a.videoWidth, s = a.videoHeight;
-		if (!o || !s) throw Error("live-decode");
-		let c = a.duration;
-		if (!Number.isFinite(c) || c <= 0 || c > 15) throw Error("live-duration");
-		let l = t ? await Gu(a) : void 0, u = Math.min(c, 3), d = Math.round(Iu * 8 / u * .85), f, p = 0;
+		o = new AudioContext();
+		let s = o.createMediaStreamDestination();
+		o.createMediaElementSource(a).connect(s);
+		let c = s.stream.getAudioTracks()[0];
+		if (!c) throw Error("live-audio");
+		a.src = i, await Promise.all([Vu(o.resume(), 3500, "live-audio"), Hu(a)]), a.pause();
+		let l = a.videoWidth, u = a.videoHeight;
+		if (!l || !u) throw Error("live-decode");
+		let d = a.duration;
+		if (!Number.isFinite(d) || d <= 0 || d > 15) throw Error("live-duration");
+		let f = t ? await Gu(a) : void 0, p = Math.min(d, 3), m = Math.round(Fu * 8 / p * .85 - Iu), h, g = 0;
 		for (let [e, t] of Lu.entries()) {
-			for (n(e); p < r.length;) {
+			for (n(e); g < r.length;) {
 				await Wu(a, 0);
 				try {
-					f = await Ku(a, r[p], t.edge, Math.max(12e4, Math.round(d * t.factor)), u);
+					h = await Ku(a, c, r[g], t.edge, Math.max(12e4, Math.round(m * t.factor)), p);
 					break;
 				} catch (e) {
 					if (e?.message === "live-decode" || e?.message === "live-playback") throw e;
-					p++;
+					g++;
 				}
 			}
-			if (p === r.length) throw Error("live-encode");
-			if (f.blob.size <= Iu) break;
-			d = Math.round(d * Iu / f.blob.size * .9);
+			if (g === r.length) throw Error("live-encode");
+			if (h.blob.size <= Fu) break;
+			m = Math.round(m * Fu / h.blob.size * .9);
 		}
-		if (!f || f.blob.size > 163840) throw Error("live-size");
-		let m = f.blob.type;
+		if (!h || h.blob.size > 512e3) throw Error("live-size");
+		let _ = h.blob.type;
 		return {
-			blob: f.blob,
-			mime: m,
-			extension: m === "video/mp4" ? "mp4" : "webm",
-			width: f.width,
-			height: f.height,
-			duration: u,
+			blob: h.blob,
+			mime: _,
+			extension: _ === "video/mp4" ? "mp4" : "webm",
+			width: h.width,
+			height: h.height,
+			duration: p,
 			originalBytes: e.size,
-			poster: l
+			poster: f
 		};
 	} finally {
-		a.pause(), a.removeAttribute("src"), a.load(), a.remove(), URL.revokeObjectURL(i);
+		a.pause(), a.removeAttribute("src"), a.load(), a.remove(), URL.revokeObjectURL(i), o && await o.close().catch(() => {});
 	}
 }
 var Ju = "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"2.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"5.6\"/><circle cx=\"12\" cy=\"12\" r=\"9\" stroke-dasharray=\"1.2 2.1\"/></svg>";
 function Yu(e, t, { label: n = "LIVE", playLabel: r = "Play Live Photo", button: i = !1 } = {}) {
 	e.classList.add("moment-live");
 	let a = document.createElement("video");
-	a.className = "moment-live-video", a.muted = !0, a.defaultMuted = !0, a.playsInline = !0, a.preload = "none", a.setAttribute("muted", ""), a.setAttribute("playsinline", ""), a.setAttribute("aria-hidden", "true"), a.tabIndex = -1, a.disablePictureInPicture = !0, a.src = t;
+	a.className = "moment-live-video", a.playsInline = !0, a.preload = "none", a.setAttribute("playsinline", ""), a.setAttribute("aria-hidden", "true"), a.tabIndex = -1, a.disablePictureInPicture = !0, a.src = t;
 	let o = document.createElement(i ? "button" : "span");
 	o.className = "moment-live-badge", o.innerHTML = `${Ju}<span>${n}</span>`, i ? (o.type = "button", o.setAttribute("aria-label", r), o.title = r) : o.setAttribute("aria-hidden", "true"), e.append(a, o);
 	let s = !1, c = () => {
@@ -10968,6 +10978,9 @@ var md = class extends HTMLElement {
 			e.value = "", t && (this.clearPhoto(), this.choosePhoto(t));
 		}), t.addEventListener("click", () => {
 			this.el("[data-live-picker]").hidden ? (this.clearPhoto(), this.el(".moment-photo-picker").hidden = !1, this.el("[data-live-picker]").hidden = !1, t.setAttribute("aria-expanded", "true"), this.el("[data-live-cover]").focus()) : this.clearPhoto();
+		}), this.el("[data-live-retry]").addEventListener("click", () => {
+			let { cover: e, video: t } = this.liveFiles;
+			e && t && !this.photoBusy && this.chooseLivePhoto(e, t);
 		}), this.el("[data-live-cancel]").addEventListener("click", () => {
 			this.clearPhoto(), t.focus();
 		});
@@ -11085,7 +11098,7 @@ var md = class extends HTMLElement {
 		e.classList.remove("moment-live", "is-playing", "is-loading", "live-unavailable"), e.querySelectorAll(".moment-live-video,.moment-live-badge").forEach((e) => e.remove()), e.style.removeProperty("--live-budget");
 	}
 	resetLivePicker() {
-		this.liveFiles = {}, this.el("[data-live-picker]").hidden = !0, this.el("[data-live-choose]").setAttribute("aria-expanded", "false");
+		this.liveFiles = {}, this.el("[data-live-retry]").hidden = !0, this.el("[data-live-picker]").hidden = !0, this.el("[data-live-choose]").setAttribute("aria-expanded", "false");
 		let e = this.el("[data-live-files]");
 		e.textContent = "", e.hidden = !0;
 	}
@@ -11098,6 +11111,7 @@ var md = class extends HTMLElement {
 			"[data-live-choose]",
 			"[data-live-cover]",
 			"[data-live-video]",
+			"[data-live-retry]",
 			"[data-live-cancel]"
 		]) this.el(t).disabled = e;
 	}
@@ -11114,7 +11128,7 @@ var md = class extends HTMLElement {
 	}
 	async chooseLivePhoto(e, t) {
 		let n = ++this.photoJob;
-		this.photoBusy = !0, this.el(".moment-photo-picker").hidden = !1;
+		this.photoBusy = !0, this.el("[data-live-retry]").hidden = !0, this.el(".moment-photo-picker").hidden = !1;
 		let r = this.el("[data-photo-status]");
 		r.hidden = !1, r.textContent = this.t("正在处理实况视频，请保持页面打开…", "Processing the Live Photo motion. Keep this page open…"), this.setMediaPickersDisabled(!0);
 		try {
@@ -11124,11 +11138,11 @@ var md = class extends HTMLElement {
 			if (n !== this.photoJob) return;
 			r.textContent = this.t("正在压缩封面照片…", "Compressing the still photograph…");
 			let a = await Mu(e, {
-				target: Math.max(49152, Pu - i.blob.size),
+				target: 163840,
 				maxEdge: 1280
 			});
 			if (n !== this.photoJob) return;
-			if (a.blob.size + i.blob.size > 256e3) throw Error("live-size");
+			if (a.blob.size + i.blob.size > 774144) throw Error("live-size");
 			this.clearLive(), this.photoPreviewURL && URL.revokeObjectURL(this.photoPreviewURL), this.photo = a, this.photoPreviewURL = URL.createObjectURL(a.blob), this.live = {
 				blob: i.blob,
 				mime: i.mime,
@@ -11145,18 +11159,19 @@ var md = class extends HTMLElement {
 				button: !0
 			}), o.querySelector(".moment-live-video")?.setAttribute("preload", "auto");
 			let c = a.blob.size + i.blob.size;
-			this.el("[data-photo-info]").textContent = this.t(`照片 ${ku(a.blob.size)} + 实况 ${ku(i.blob.size)} = ${ku(c)}（上限 250 KB）· ${i.duration.toFixed(1)} 秒`, `Still ${ku(a.blob.size)} + motion ${ku(i.blob.size)} = ${ku(c)} (250 KB max) · ${i.duration.toFixed(1)} s`), o.style.setProperty("--live-budget", String(Math.min(1, c / Fu))), this.resetLivePicker(), o.hidden = !1, this.setMediaButtonsHidden(!0), r.textContent = this.t("实况照片已就绪。悬停或长按预览，发布时只上传压缩后的照片和视频。", "Live Photo ready. Hover or press and hold to preview; only the compressed files will be uploaded.");
+			this.el("[data-photo-info]").textContent = this.t(`照片 ${ku(a.blob.size)} + 实况 ${ku(i.blob.size)} = ${ku(c)}（视频上限 500 KB）· ${i.duration.toFixed(1)} 秒`, `Still ${ku(a.blob.size)} + motion ${ku(i.blob.size)} = ${ku(c)} (video: 500 KB max) · ${i.duration.toFixed(1)} s`), o.style.setProperty("--live-budget", String(Math.min(1, c / Pu))), this.resetLivePicker(), o.hidden = !1, this.setMediaButtonsHidden(!0), r.textContent = this.t("实况照片已就绪。悬停或长按预览，发布时只上传压缩后的照片和视频。", "Live Photo ready. Hover or press and hold to preview; only the compressed files will be uploaded.");
 		} catch (e) {
 			if (n === this.photoJob) {
 				let t = e?.message;
-				r.textContent = this.t(...{
+				(t === "live-audio" || t === "live-playback") && (this.el("[data-live-retry]").hidden = !1), r.textContent = this.t(...{
 					"live-recorder": ["当前浏览器不支持网页视频压缩。", "This browser does not support in-page video compression."],
 					"live-decode": ["这段视频无法解码。请在相册确认它能播放，或将视频转换为 H.264 编码后重试。", "This clip could not be decoded. Check that it plays in Photos, or convert the clip to H.264 and retry."],
-					"live-playback": ["视频未能开始播放。请保持页面在前台，然后重新选择视频。", "The clip could not start playing. Keep this page open and select the clip again."],
+					"live-playback": ["视频未能开始播放。请点「处理实况图」重试。", "The clip could not start playing. Tap Process Live Photo to retry."],
+					"live-audio": ["请点「处理实况图」，让浏览器允许读取音轨。", "Tap Process Live Photo to let the browser read the audio track."],
 					"live-encode": ["视频已读取，但压缩失败。请重新选择一段较短的视频。", "The clip was readable, but compression failed. Select a shorter clip and retry."],
 					"live-duration": ["实况视频应在 15 秒以内。", "The Live Photo clip should be 15 seconds or shorter."],
 					"live-file-size": ["这段视频超过 200MB，请选择实况照片的短视频。", "This clip exceeds 200 MB. Choose the short Live Photo clip."],
-					"live-size": ["实况照片压缩后仍超过 250KB，换一张画面更简单的试试。", "This Live Photo is still over 250 KB after compression. Try a simpler scene."],
+					"live-size": ["压缩后的实况仍超过大小上限，请选择更短的视频。", "The compressed Live Photo still exceeds the size limit. Choose a shorter clip."],
 					"photo-decode": ["浏览器无法读取封面照片，请尝试导出为JPEG后再添加。", "This browser cannot read the still. Export it as JPEG and try again."]
 				}[t] || ["无法处理这张实况照片，请重试。", "Could not process this Live Photo. Please try again."]);
 			}
@@ -11359,7 +11374,7 @@ var md = class extends HTMLElement {
 					playLabel: this.t("播放实况", "Play Live Photo"),
 					button: !0
 				});
-				let i = $("figcaption", "moment-live-hint", this.t(matchMedia("(hover: hover)").matches ? "悬停或点 LIVE 查看实况" : "长按照片查看实况", matchMedia("(hover: hover)").matches ? "Hover, or tap LIVE, to play" : "Press and hold to play"));
+				let i = $("figcaption", "moment-live-hint", this.t(matchMedia("(hover: hover)").matches ? "悬停或点 LIVE 播放实况" : "长按照片或点 LIVE 播放实况", matchMedia("(hover: hover)").matches ? "Hover or tap LIVE to play" : "Press and hold or tap LIVE to play"));
 				t.append(i);
 			}
 		}
