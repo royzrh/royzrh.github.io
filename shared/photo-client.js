@@ -10718,6 +10718,7 @@ var fd = class extends HTMLElement {
 	photoJob = 0;
 	live;
 	livePreviewURL = "";
+	liveFiles = {};
 	version = 0;
 	posts = [];
 	composer;
@@ -10922,18 +10923,29 @@ var fd = class extends HTMLElement {
 		}), this.composer = Zr(this.el("#moment-body"), {
 			en: this.en,
 			limit: 4e3
-		}), this.el("[data-photo-choose]").addEventListener("click", () => this.el("[data-photo-input]").click()), this.el("[data-photo-remove]").addEventListener("click", () => this.clearPhoto()), this.el("[data-photo-input]").addEventListener("change", (e) => {
-			let t = e.target, n = [...t.files || []];
-			t.value = "";
-			let r = n.find((e) => zu(e)), i = n.find((e) => !zu(e));
-			(i || r) && this.chooseMedia(i, r);
 		});
-		let e = this.el("[data-compose] .roy-rich-footer");
-		e.before(this.el(".moment-options"));
-		let t = $("div", "moment-photo-tool");
-		t.append(this.el("[data-photo-choose]"), this.el("[data-weather-toggle]")), e.prepend(t);
-		let n = this.el(".moment-photo-picker");
-		n.hidden = !0, this.el("[data-compose] .roy-rich-editor").after(n);
+		let e = this.el("[data-photo-input]"), t = this.el("[data-live-choose]");
+		this.el("[data-photo-choose]").addEventListener("click", () => e.click()), this.el("[data-photo-remove]").addEventListener("click", () => this.clearPhoto()), e.addEventListener("change", () => {
+			let t = e.files?.[0];
+			e.value = "", t && (this.clearPhoto(), this.choosePhoto(t));
+		}), t.addEventListener("click", () => {
+			this.el("[data-live-picker]").hidden ? (this.clearPhoto(), this.el(".moment-photo-picker").hidden = !1, this.el("[data-live-picker]").hidden = !1, t.setAttribute("aria-expanded", "true"), this.el("[data-live-cover]").focus()) : this.clearPhoto();
+		}), this.el("[data-live-cancel]").addEventListener("click", () => {
+			this.clearPhoto(), t.focus();
+		});
+		for (let e of ["cover", "video"]) {
+			let t = this.el(`[data-live-${e}-input]`);
+			this.el(`[data-live-${e}]`).addEventListener("click", () => t.click()), t.addEventListener("change", () => {
+				let n = t.files?.[0];
+				t.value = "", n && this.selectLiveFile(e, n);
+			});
+		}
+		let n = this.el("[data-compose] .roy-rich-footer");
+		n.before(this.el(".moment-options"));
+		let r = $("div", "moment-photo-tool");
+		r.append(this.el("[data-photo-choose]"), t, this.el("[data-weather-toggle]")), n.prepend(r);
+		let i = this.el(".moment-photo-picker");
+		i.hidden = !0, this.el("[data-compose] .roy-rich-editor").after(i);
 		for (let e of ["weather", "color"]) {
 			let t = this.el(`[data-${e}-toggle]`), n = this.el(`#moment-${e}-picker`);
 			t.addEventListener("click", () => {
@@ -11027,40 +11039,59 @@ var fd = class extends HTMLElement {
 		e ? this.status(this.failure(e), !0) : await this.identity(null);
 	}
 	clearPhoto() {
-		this.photoJob++, this.photoBusy = !1, this.photo = void 0, this.photoPreviewURL && URL.revokeObjectURL(this.photoPreviewURL), this.photoPreviewURL = "", this.el("[data-photo-draft]").hidden = !0, this.el("[data-photo-choose]").hidden = !1, this.el(".moment-photo-picker").hidden = !0, this.el("[data-photo-choose]").disabled = !1, this.el("[data-photo-status]").hidden = !0, this.el("[data-photo-preview]").removeAttribute("src"), this.clearLive();
+		this.photoJob++, this.photoBusy = !1, this.photo = void 0, this.photoPreviewURL && URL.revokeObjectURL(this.photoPreviewURL), this.photoPreviewURL = "", this.el("[data-photo-draft]").hidden = !0, this.el(".moment-photo-picker").hidden = !0, this.resetLivePicker(), this.setMediaPickersDisabled(!1), this.setMediaButtonsHidden(!1), this.el("[data-photo-status]").hidden = !0, this.el("[data-photo-preview]").removeAttribute("src"), this.clearLive();
 	}
 	clearLive() {
 		this.live = void 0, this.livePreviewURL && URL.revokeObjectURL(this.livePreviewURL), this.livePreviewURL = "";
 		let e = this.el("[data-photo-draft]");
 		e.classList.remove("moment-live", "is-playing", "is-loading", "live-unavailable"), e.querySelectorAll(".moment-live-video,.moment-live-badge").forEach((e) => e.remove()), e.style.removeProperty("--live-budget");
 	}
-	async chooseMedia(e, t) {
-		if (!t) {
-			await this.choosePhoto(e);
+	resetLivePicker() {
+		this.liveFiles = {}, this.el("[data-live-picker]").hidden = !0, this.el("[data-live-choose]").setAttribute("aria-expanded", "false");
+		let e = this.el("[data-live-files]");
+		e.textContent = "", e.hidden = !0;
+	}
+	setMediaButtonsHidden(e) {
+		for (let t of ["[data-photo-choose]", "[data-live-choose]"]) this.el(t).hidden = e;
+	}
+	setMediaPickersDisabled(e) {
+		for (let t of [
+			"[data-photo-choose]",
+			"[data-live-choose]",
+			"[data-live-cover]",
+			"[data-live-video]",
+			"[data-live-cancel]"
+		]) this.el(t).disabled = e;
+	}
+	async selectLiveFile(e, t) {
+		if (this.photoBusy || this.el("[data-live-picker]").hidden) return;
+		let n = this.el("[data-photo-status]");
+		if (zu(t) !== (e === "video")) {
+			n.textContent = e === "video" ? this.t("请选择实况对应的视频。", "Select the matching Live Photo video.") : this.t("请选择一张图片作为封面。", "Select an image for the cover."), n.hidden = !1;
 			return;
 		}
+		this.liveFiles[e] = t;
+		let { cover: r, video: i } = this.liveFiles, a = this.el("[data-live-files]");
+		a.textContent = [r && this.t(`封面：${r.name}`, `Cover: ${r.name}`), i && this.t(`视频：${i.name}`, `Video: ${i.name}`)].filter(Boolean).join(" · "), a.hidden = !1, n.hidden = !0, r && i && await this.chooseLivePhoto(r, i);
+	}
+	async chooseLivePhoto(e, t) {
 		let n = ++this.photoJob;
 		this.photoBusy = !0, this.el(".moment-photo-picker").hidden = !1;
 		let r = this.el("[data-photo-status]");
-		r.hidden = !1, r.textContent = this.t("正在处理实况视频，请保持页面打开…", "Processing the Live Photo motion. Keep this page open…"), this.el("[data-photo-choose]").disabled = !0;
+		r.hidden = !1, r.textContent = this.t("正在处理实况视频，请保持页面打开…", "Processing the Live Photo motion. Keep this page open…"), this.setMediaPickersDisabled(!0);
 		try {
-			let i = await Gu(t, {
-				poster: !e,
-				onProgress: (e) => {
-					n === this.photoJob && (r.textContent = e ? this.t(`正在进一步压缩实况视频（第 ${e + 1} 次）…`, `Compressing the motion further (pass ${e + 1})…`) : this.t("正在处理实况视频，请保持页面打开…", "Processing the Live Photo motion. Keep this page open…"));
-				}
-			});
+			let i = await Gu(t, { onProgress: (e) => {
+				n === this.photoJob && (r.textContent = e ? this.t(`正在进一步压缩实况视频（第 ${e + 1} 次）…`, `Compressing the motion further (pass ${e + 1})…`) : this.t("正在处理实况视频，请保持页面打开…", "Processing the Live Photo motion. Keep this page open…"));
+			} });
 			if (n !== this.photoJob) return;
-			let a = e || i.poster;
-			if (!a) throw Error("live-decode");
 			r.textContent = this.t("正在压缩封面照片…", "Compressing the still photograph…");
-			let o = await Mu(a, {
+			let a = await Mu(e, {
 				target: Math.max(49152, Pu - i.blob.size),
 				maxEdge: 1280
 			});
 			if (n !== this.photoJob) return;
-			if (o.blob.size + i.blob.size > 256e3) throw Error("live-size");
-			this.clearLive(), this.photoPreviewURL && URL.revokeObjectURL(this.photoPreviewURL), this.photo = o, this.photoPreviewURL = URL.createObjectURL(o.blob), this.live = {
+			if (a.blob.size + i.blob.size > 256e3) throw Error("live-size");
+			this.clearLive(), this.photoPreviewURL && URL.revokeObjectURL(this.photoPreviewURL), this.photo = a, this.photoPreviewURL = URL.createObjectURL(a.blob), this.live = {
 				blob: i.blob,
 				mime: i.mime,
 				extension: i.extension,
@@ -11069,14 +11100,14 @@ var fd = class extends HTMLElement {
 				duration: i.duration,
 				originalBytes: i.originalBytes
 			}, this.livePreviewURL = URL.createObjectURL(i.blob);
-			let s = this.el("[data-photo-draft]"), c = this.el("[data-photo-preview]");
-			c.src = this.photoPreviewURL, qu(s, this.livePreviewURL, {
+			let o = this.el("[data-photo-draft]"), s = this.el("[data-photo-preview]");
+			s.src = this.photoPreviewURL, qu(o, this.livePreviewURL, {
 				label: "LIVE",
 				playLabel: this.t("播放实况", "Play Live Photo"),
 				button: !0
-			}), s.querySelector(".moment-live-video")?.setAttribute("preload", "auto");
-			let l = o.blob.size + i.blob.size;
-			this.el("[data-photo-info]").textContent = this.t(`照片 ${ku(o.blob.size)} + 实况 ${ku(i.blob.size)} = ${ku(l)}（上限 250 KB）· ${i.duration.toFixed(1)} 秒`, `Still ${ku(o.blob.size)} + motion ${ku(i.blob.size)} = ${ku(l)} (250 KB max) · ${i.duration.toFixed(1)} s`), s.style.setProperty("--live-budget", String(Math.min(1, l / Fu))), s.hidden = !1, this.el("[data-photo-choose]").hidden = !0, r.textContent = this.t("实况照片已就绪。悬停或长按预览，发布时只上传压缩后的照片和视频。", "Live Photo ready. Hover or press and hold to preview; only the compressed files will be uploaded.");
+			}), o.querySelector(".moment-live-video")?.setAttribute("preload", "auto");
+			let c = a.blob.size + i.blob.size;
+			this.el("[data-photo-info]").textContent = this.t(`照片 ${ku(a.blob.size)} + 实况 ${ku(i.blob.size)} = ${ku(c)}（上限 250 KB）· ${i.duration.toFixed(1)} 秒`, `Still ${ku(a.blob.size)} + motion ${ku(i.blob.size)} = ${ku(c)} (250 KB max) · ${i.duration.toFixed(1)} s`), o.style.setProperty("--live-budget", String(Math.min(1, c / Fu))), this.resetLivePicker(), o.hidden = !1, this.setMediaButtonsHidden(!0), r.textContent = this.t("实况照片已就绪。悬停或长按预览，发布时只上传压缩后的照片和视频。", "Live Photo ready. Hover or press and hold to preview; only the compressed files will be uploaded.");
 		} catch (e) {
 			if (n === this.photoJob) {
 				let t = e?.message;
@@ -11090,18 +11121,18 @@ var fd = class extends HTMLElement {
 				}[t] || ["无法处理这张实况照片，请重试。", "Could not process this Live Photo. Please try again."]);
 			}
 		} finally {
-			n === this.photoJob && (this.photoBusy = !1, this.el("[data-photo-choose]").disabled = !1);
+			n === this.photoJob && (this.photoBusy = !1, this.setMediaPickersDisabled(!1));
 		}
 	}
 	async choosePhoto(e) {
 		let t = ++this.photoJob;
 		this.photoBusy = !0, this.el(".moment-photo-picker").hidden = !1;
 		let n = this.el("[data-photo-status]");
-		n.hidden = !1, n.textContent = this.t("正在压缩照片…", "Compressing photograph…"), this.el("[data-photo-choose]").disabled = !0;
+		n.hidden = !1, n.textContent = this.t("正在压缩照片…", "Compressing photograph…"), this.setMediaPickersDisabled(!0);
 		try {
 			let r = await Mu(e);
 			if (t !== this.photoJob) return;
-			this.clearLive(), this.photoPreviewURL && URL.revokeObjectURL(this.photoPreviewURL), this.photo = r, this.photoPreviewURL = URL.createObjectURL(r.blob), this.el("[data-photo-preview]").src = this.photoPreviewURL, this.el("[data-photo-info]").textContent = `${ku(r.originalBytes)} → ${ku(r.blob.size)} · WebP · ${r.width} × ${r.height}`, this.el("[data-photo-draft]").hidden = !1, this.el("[data-photo-choose]").hidden = !0, n.textContent = this.t("压缩完成，发布时只上传处理后的照片。", "Ready. Only the compressed photograph will be uploaded when you post.");
+			this.clearLive(), this.photoPreviewURL && URL.revokeObjectURL(this.photoPreviewURL), this.photo = r, this.photoPreviewURL = URL.createObjectURL(r.blob), this.el("[data-photo-preview]").src = this.photoPreviewURL, this.el("[data-photo-info]").textContent = `${ku(r.originalBytes)} → ${ku(r.blob.size)} · WebP · ${r.width} × ${r.height}`, this.el("[data-photo-draft]").hidden = !1, this.setMediaButtonsHidden(!0), n.textContent = this.t("压缩完成，发布时只上传处理后的照片。", "Ready. Only the compressed photograph will be uploaded when you post.");
 		} catch (e) {
 			if (t === this.photoJob) {
 				let t = {
@@ -11114,7 +11145,7 @@ var fd = class extends HTMLElement {
 				n.textContent = this.t(...t);
 			}
 		} finally {
-			t === this.photoJob && (this.photoBusy = !1, this.el("[data-photo-choose]").disabled = !1);
+			t === this.photoJob && (this.photoBusy = !1, this.setMediaPickersDisabled(!1));
 		}
 	}
 	async publish() {
@@ -11126,6 +11157,10 @@ var fd = class extends HTMLElement {
 		}
 		if (this.photoBusy || this.composer?.busy) {
 			this.status(this.t("照片正在处理，请稍等。", "Please wait for image processing."), !0);
+			return;
+		}
+		if (!this.el("[data-live-picker]").hidden) {
+			this.status(this.t("请先完成实况图处理，或取消实况上传。", "Finish preparing the Live Photo or cancel the selection."), !0);
 			return;
 		}
 		let n = this.version, r = this.user, i = this.photo, a = i ? this.live : void 0, o = this.el("[data-compose] fieldset");
