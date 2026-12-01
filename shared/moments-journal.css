@@ -133,3 +133,23 @@ roy-moments .moment-publish .roy-rich-actions>button{min-height:36px;padding:7px
 }
 roy-moments .moment-journal-detail::backdrop{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 @media(prefers-reduced-motion:reduce){roy-moments .moment-cover-image{transition:none!important;transform:none!important}}
+/* Live Photos: the still holds the space; motion fades in over it on hover or press-and-hold. */
+roy-moments .moment-cover-frame{position:relative;display:block;overflow:hidden}
+roy-moments .moment-live{position:relative;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+roy-moments .moment-live .moment-live-video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(1.012);pointer-events:none;transition:opacity .36s cubic-bezier(.2,.65,.3,1),transform .9s cubic-bezier(.2,.65,.3,1)}
+roy-moments .moment-live.is-playing .moment-live-video{opacity:1;transform:scale(1)}
+roy-moments .moment-live-stage{position:relative;display:block}
+roy-moments .moment-photo-draft.moment-live .moment-live-video{height:auto;max-height:280px;aspect-ratio:auto}
+roy-moments .moment-live-badge{position:absolute;top:10px;left:10px;z-index:1;display:inline-flex;align-items:center;gap:5px;min-height:0;padding:3px 9px 3px 6px;border:0;border-radius:9999px;background:hsl(0 0% 100%/.74);color:#1d2021;font-size:10px;font-weight:600;line-height:1.5;letter-spacing:.14em;box-shadow:0 1px 6px #0000001a;-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);transition:background .2s,opacity .2s;pointer-events:none}
+roy-moments button.moment-live-badge{pointer-events:auto;cursor:pointer;min-height:24px}
+roy-moments button.moment-live-badge:hover{background:hsl(0 0% 100%/.92)}
+roy-moments button.moment-live-badge:focus-visible{outline:2px solid #fff;outline-offset:2px}
+roy-moments .moment-live-badge svg{flex:none}
+roy-moments .moment-live-badge svg circle:last-child{transform-origin:center;transition:transform 1.2s cubic-bezier(.2,.65,.3,1)}
+roy-moments .moment-live.is-playing .moment-live-badge svg circle:last-child{transform:rotate(120deg)}
+roy-moments .moment-live.is-loading .moment-live-badge{opacity:.7}
+roy-moments .moment-live.live-unavailable .moment-live-badge,roy-moments .moment-live.live-unavailable .moment-live-video,roy-moments .moment-detail-photo:has(.live-unavailable) .moment-live-hint{display:none}
+roy-moments .moment-photo-card:has(.moment-photo-pin) .moment-cover-frame .moment-live-badge{top:auto;bottom:10px}
+roy-moments .moment-live-hint{padding:8px 2px 0;font-size:11px;line-height:1.6;letter-spacing:.04em;color:var(--journal-muted);background:var(--journal-paper)}
+roy-moments .moment-photo-draft.moment-live figcaption{background:linear-gradient(to right,hsl(var(--foreground)/.55) calc(var(--live-budget,0)*100%),hsl(var(--border)/.6) 0) top/100% 2px no-repeat}
+@media(prefers-reduced-motion:reduce){roy-moments .moment-live .moment-live-video{transform:none;transition:opacity .01s}roy-moments .moment-live-badge svg circle:last-child{transition:none}}
