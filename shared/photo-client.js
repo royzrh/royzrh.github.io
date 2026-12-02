@@ -10769,6 +10769,7 @@ var md = class extends HTMLElement {
 	liveFiles = {};
 	version = 0;
 	posts = [];
+	seenPosts = /* @__PURE__ */ new Set();
 	composer;
 	replyComposers = /* @__PURE__ */ new Map();
 	replyForms = /* @__PURE__ */ new Map();
@@ -11396,7 +11397,7 @@ var md = class extends HTMLElement {
 					value: !e.liked
 				});
 				if (t !== this.version) return;
-				e.like_count = n.count, e.liked = n.liked, u();
+				e.like_count = n.count, e.liked = n.liked, u(), e.liked && l.querySelector("svg")?.classList.add("moment-like-pop");
 			} catch (e) {
 				t === this.version && this.status(this.failure(e), !0);
 			} finally {
@@ -11441,9 +11442,10 @@ var md = class extends HTMLElement {
 		for (let [e, t] of this.replyComposers) this.posts.some((t) => t.id === e) || (t.destroy(), this.replyComposers.delete(e), this.replyForms.delete(e));
 		let e = this.el("[data-feed]"), t = e.scrollLeft;
 		e.replaceChildren();
+		let n = 0;
 		for (let t of this.posts) {
-			let n = $("li");
-			n.append(this.card(t, t)), e.append(n);
+			let r = $("li");
+			r.append(this.card(t, t)), e.append(r), this.seenPosts.has(t.id) || (this.seenPosts.add(t.id), r.classList.add("moment-enter"), r.style.setProperty("--moment-i", String(Math.min(n++, 11))));
 		}
 		if (this.dispatchEvent(new Event("roy-moments-rendered", { bubbles: !0 })), e.scrollLeft = t, this.detail.open) {
 			let e = this.posts.find((e) => e.id === this.detailId);
