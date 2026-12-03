@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, follow"><title>Forest map</title><base target="_top"><script>
+      (() => {
+        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+        const hostTheme = window.frameElement?.matches('.forest-map-frame')
+          ? window.parent.document.documentElement
+          : null
+        const syncTheme = () => {
+          const dark = hostTheme ? hostTheme.classList.contains('dark') : systemTheme.matches
+          document.documentElement.classList.toggle('dark', dark)
+        }
+        syncTheme()
+
+        if (hostTheme) {
+          const observer = new MutationObserver(syncTheme)
+          const trackHostTheme = () => {
+            syncTheme()
+            observer.observe(hostTheme, { attributes: true, attributeFilter: ['class'] })
+          }
+          trackHostTheme()
+          window.addEventListener('pageshow', trackHostTheme)
+          window.addEventListener('pagehide', () => observer.disconnect())
+        } else {
+          systemTheme.addEventListener('change', syncTheme)
+        }
+      })()
+    </script><link rel="stylesheet" href="/assets/site-ForestMapFrame.BulR0jlF.css"><script type="module" src="/assets/page.tougUCvb.js"></script></head><body><div class="map intro" id="map">
+      <div class="loader" id="loader" role="status" aria-live="polite">
+        <div class="ld-paper" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="ld-title" id="ld-title">正在折纸</div>
+        <div class="ld-step" id="ld-step">准备纸张…</div>
+        <div class="ld-bar"><i id="ld-bar"></i></div>
+      </div>
+      <div class="labels" id="labels"></div>
+      <nav class="ui crumb" id="crumb" aria-label="位置"></nav>
+      <div class="map-controls">
+      <div class="ui compass" aria-hidden="true">
+        <svg viewBox="-17 -17 34 34"><circle r="15" fill="none" stroke="currentColor"/><circle r="11.5" fill="none" stroke="currentColor" stroke-dasharray="1 2.2" opacity=".6"/><g id="needle"><path d="M0 -13 L3.4 0 L0 2 L-3.4 0Z" fill="var(--coral)" stroke="currentColor"/><path d="M0 13 L3.4 0 L-3.4 0Z" fill="none" stroke="currentColor"/></g></svg>
+      </div>
+      <div class="ui tools" role="toolbar" aria-label="视角">
+        <button type="button" id="b-home"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5 6 3l4 1.5 4-1.5v8.5L10 13l-4-1.5L2 13zM6 3v8.5M10 4.5V13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t">全图</span></button>
+        <button type="button" id="b-cities" aria-haspopup="menu" aria-controls="city-menu" aria-expanded="false" aria-label="Cities"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5h11M3.5 13V7h4v6M8.5 13V3h4v10M5 8.7h1M10 5h1M10 7.2h1M10 9.4h1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t">Cities</span></button>
+        <button type="button" id="b-tour" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 13.5c-.2-3 4.2-2.6 4.2-5.6S3.6 4.3 5 2.6M10 2.5v6.5M10 2.5h3.6l-1 1.6 1 1.6H10M2.5 13.5h2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t">导览</span></button>
+        <button type="button" id="b-spin" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8.6A5.2 5.2 0 1 1 11.6 4.3M11.9 1.6v3h-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t">环绕</span></button>
+        <button type="button" id="b-top" aria-pressed="false"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v5M5.8 4.5 8 6.7l2.2-2.2M2.2 10.6 8 7.6l5.8 3L8 13.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t">俯视</span></button>
+        <span class="sep" aria-hidden="true"></span>
+        <button type="button" id="b-lang" lang="en"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM2 8h12M8 2c1.9 2.1 1.9 9.9 0 12M8 2c-1.9 2.1-1.9 9.9 0 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t"></span></button>
+        <button type="button" id="b-keys" aria-haspopup="dialog" aria-controls="keys"></button>
+      </div>
+      </div>
+      <div class="ui keys" id="keys" role="dialog" aria-modal="false" aria-labelledby="keys-title" hidden><h2 id="keys-title"></h2><dl id="keys-list"></dl><p id="keys-close"></p></div>
+      <aside class="ui info" id="info" aria-label="说明">
+        <div class="info-head"><span class="eyebrow" id="info-eyebrow"></span><button type="button" class="fold" id="fold" aria-expanded="true" aria-controls="panel">收起</button></div>
+        <div class="panel" id="panel" aria-live="polite"></div>
+        <div class="hint" id="hint"></div>
+        <div class="mobile-bubble" id="mobile-bubble" aria-live="polite"></div>
+      </aside>
+    </div>
+<nav class="no-js" id="map-fallback" aria-label="Site links"><h1>Site directory</h1><section><h2>Blog</h2><ul><li><a href="/en/blog/all">All</a></li><li><a href="/en/blog/daily">Writing</a></li><li><a href="/en/blog/research">Academic</a></li><li><a href="/en/blog/tech">Technical</a></li><li><a href="/en/blog/travel">Travel</a></li></ul></section><section><h2>Inquiry</h2><ul><li><a href="/en/academic">Inquiry</a></li><li><a href="/en/projects">Research projects</a></li></ul></section><section><h2>Photography</h2><ul><li><a href="/en/photography">Photography</a></li><li><a href="/en/photography#gallery-section">Photo collection</a></li><li><a href="/en/photography#destinations-section">Destinations</a></li></ul></section><section><h2>Community</h2><ul><li><a href="/en/moments">Moments</a></li><li><a href="/en/links">Links</a></li><li><a href="/en/about">About</a></li></ul></section><section><h2>Find</h2><ul><li><a href="/en/archives">Archives</a></li><li><a href="/en/tags">Tags</a></li><li><a href="/en/search">Site search</a></li></ul></section></nav><script type="application/json" id="forest-map-config">{"site":{"brand":"Roy Zhao","home":"/en","lang":"en","description":"An interactive 3D map of Roy Zhao’s site."},"world":{"seed":"royzhao-forest","type":"island","scale":1.4,"landscape":true,"mainlandExtent":72,"riverLayout":"lowland"},"ui":{"daylight":"auto","clock":false,"intro":false,"blur":false,"motion":false,"infoOpen":false,"explore":true,"overviewLast":"index"},"text":{"en":{"worldName":"Forest","title":"Welcome to Hanhan Town","titleSuffix":"Forest","cities":"Districts","sub":"","intro":"Pick a spot and have a look around!","open":"Open","plots":"{n} links","hintW":"Click to walk or use WASD · Scroll or pinch to zoom","hintC":"Click the ground to walk · Open a landmark to visit its page","nowebgl":"3D is unavailable on this device."}},"places":[{"at":"forest","name":"Pine Woods"},{"at":"north","name":"Snow Ridge"},{"at":"meadow","name":"Windgrass Meadow"},{"at":"wetland","name":"Reed Marsh"},{"at":"sea","name":"Paper Coast"}],"discoveries":[{"biome":"forest","name":"Forester’s Cabin"},{"biome":"alpine","name":"Snowline Shelter"},{"biome":"meadow","name":"Shepherd’s Cottage"},{"biome":"wetland","name":"Reed Watch"},{"biome":"grass","name":"Trail Cairn"}],"cities":[{"id":"writing","slot":"center","name":"Library","role":"Blog","blurb":"I’ve written lots and lots here!","style":{"roofs":["terra"],"walls":["paper","wallSage","road"]},"features":{"centerpiece":"pond","suburbs":2,"hedge":true},"items":[{"name":"All","desc":"Browse every blog post.","url":"/en/blog/all","kind":"library"},{"name":"Writing","desc":"Essays and notes from daily life.","url":"/en/blog/daily","kind":"scriptorium"},{"name":"Academic","desc":"Paper readings, coursework, and research notes.","url":"/en/blog/research","kind":"quad"},{"name":"Technical","desc":"Web development and technical notes.","url":"/en/blog/tech","kind":"smithy"},{"name":"Travel","desc":"Stories and observations from the road.","url":"/en/blog/travel","kind":"tent"}]},{"id":"research","slot":"highland","name":"Hill","role":"Inquiry","blurb":"My little research projects!","style":{"roofs":["roofSlate"],"walls":["paper","wallSage","road"]},"features":{"centerpiece":"statue","suburbs":2,"hedge":false},"items":[{"name":"Inquiry","desc":"Research topics and progress.","url":"/en/academic","kind":"dome"},{"name":"Research projects","desc":"Explore ongoing projects.","url":"/en/projects","kind":"pavilion"}]},{"id":"photography","slot":"coast","name":"Darkroom","role":"Photography","blurb":"Come see the photos I’ve taken!","style":{"roofs":["olive"],"walls":["paper","wallSage","road"]},"features":{"centerpiece":"pond","suburbs":2,"hedge":false},"items":[{"name":"Photography","desc":"The main photography gallery.","url":"/en/photography","kind":"camera"},{"name":"Photo collection","desc":"Browse the photographs in the gallery.","url":"/en/photography#gallery-section","kind":"theater"},{"name":"Destinations","desc":"Find photographs and journals by destination.","url":"/en/photography#destinations-section","kind":"signpost"}]},{"id":"community","slot":"east","name":"Pine Stop","role":"Community","blurb":"Come meet my friends!","style":{"roofs":["mustard"],"walls":["paper","wallSage","road"]},"features":{"centerpiece":"fountain","suburbs":2,"hedge":false},"items":[{"name":"Moments","desc":"Short updates from the site.","url":"/en/moments","kind":"teahouse"},{"name":"Links","desc":"Discover other sites and blogs.","url":"/en/links","kind":"dovecote"},{"name":"About","desc":"Meet Roy Zhao and learn about the site.","url":"/en/about","kind":"mansion"}]},{"id":"index","slot":"south","name":"Index Station","role":"Find","blurb":"Find content by date, topic, or keyword.","style":{"roofs":["wallSky"],"walls":["paper","wallSage","road"]},"features":{"centerpiece":"statue","suburbs":2,"hedge":false},"items":[{"name":"Archives","desc":"Browse articles by date.","url":"/en/archives","kind":"vault"},{"name":"Tags","desc":"Browse articles by topic.","url":"/en/tags","kind":"stall"},{"name":"Site search","desc":"Search articles, pages, and photos.","url":"/en/search","kind":"radio"}]}]}</script></body></html><script type="module" src="/assets/ForestMapFrame.astro_astro_type_script_index_0_lang.BPsDhBgL.js"></script>
