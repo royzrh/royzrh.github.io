@@ -66,6 +66,11 @@
       "date": "2026-11-28",
       "description": "更新了网站字体与[网站政策](/terms/list)",
       "descriptionEn": "Updated the website font and [website policy](/en/terms/list)."
+    },
+    {
+      "date": "2026-12-04",
+      "description": "新增[潮汐](/tide/)和[森林](/forest/)页，并修复了一些已知问题～",
+      "descriptionEn": "New [tide] (/tide/) and [forest] (/forest/) pages have been added, and some known problems have been fixed~"
     }
   ]
 }
