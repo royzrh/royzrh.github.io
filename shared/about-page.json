@@ -1,31 +1,27 @@
 {
   "headline": "Hi，我是赵润涵~",
-  "portrait": "/content-assets/editable-pages/436400ea9da2e6b0d7d5.webp",
-  "about": "You can also call me Roy Zhao,\n我是一个光信系本科在读的SZUer，在这里分享一些小知识和我的日常；\n\n16型人格：INFP ｜ 星座：狮子座🦁\n\n个人喜好有摄影🎞️、羽毛球🏸、徒步🏔️、音乐剧🎫等等～\n保持探索中，梦想环游世界🌍；\n最喜吃折耳根香菜火锅牛肉🐮、辣子鸡🐔和三文鱼🍣！\n\n更多相片存放在相册中，欢迎浏览我的相册主页！\n我的兴趣包括非线性光学、大气科学、叠层成像等，欢迎同我交流！",
+  "portrait": "/content-assets/editable-pages/fa397e108bf13d13b1ed.webp",
+  "about": "You can also call me Roy Zhao,\n我是一个光信系本科在读的SZUer，在这里分享一些小知识和我的日常；\n\n个人爱好是摄影🎞️、羽毛球🏸、徒步🏔️、音乐剧🎫等等～\n保持探索中，梦想环游世界🌍；\n最喜吃折耳根香菜火锅牛肉🐮、辣子鸡🐔和三文鱼🍣！\n\n想观看更多我的拍摄作品，欢迎浏览我的相册主页！\n我的研究兴趣主要包括光学神经网络、非线性光学、叠层成像等，欢迎同我交流！",
   "interests": "",
   "projectNote": "",
-  "aboutEn": "You may also call me Roy,\nI am an undergraduate majoring in Optoelectronic Information and a proud member of Shenzhen University (SZU). Here I share some bits of knowledge and my daily life;\n\nMBTI:INFP | Sign:Leo🦁\n\nMy personal hobbies include photography 🎞️, badminton 🏸, hiking 🏔️, musical theatre 🎫, and more.\nI keep exploring, with a dream of traveling around the world 🌍;\nMy favorite foods are hotpot beef with fish mint and cilantro 🐮, spicy chicken 🐔, and salmon 🍣.\n\nMore photos are kept in my albums, and you are welcome to visit my album homepage.\nMy interests include nonlinear optics, atmospheric science, ptychography, and more, and you are welcome to exchange ideas with me.",
+  "aboutEn": "",
   "interestsEn": "",
   "projectNoteEn": "",
   "links": [
     {
       "label": "GitHub",
-      "labelEn": "Github",
       "url": "https://github.com/royzrh"
     },
     {
       "label": "相册主页",
-      "labelEn": "Photograph",
       "url": "/zz/"
     },
     {
-      "label": "电子邮箱",
-      "labelEn": "E-mail",
+      "label": "E-mail",
       "url": "mailto:royzhao.zrh@gmail.com"
     },
     {
-      "label": "领英",
-      "labelEn": "Linkedin",
+      "label": "Linkedin",
       "url": "https://www.linkedin.com/in/zhaorunhan/"
     }
   ],
@@ -34,43 +30,5 @@
     "url": ""
   },
   "publications": [],
-  "projects": [],
-  "headlineEn": "",
-  "websiteHistory": [
-    {
-      "date": "2025-06-21",
-      "description": "注册域名[royzhao.cn](https://royzhao.cn)。",
-      "descriptionEn": "Registered the domain [royzhao.cn](https://royzhao.cn)."
-    },
-    {
-      "date": "2026-03-18",
-      "description": "roy的第一个[预览版](https://royzhao.top)上线！",
-      "descriptionEn": "Roy's first [preview version](https://royzhao.top) of the website is now live!"
-    },
-    {
-      "date": "2026-06-07",
-      "description": "[royzhao.top](https://royzhao.top)暂时停用啦，采用全新域名的[相册主页](/zz/)上线！",
-      "descriptionEn": "[royzhao.top](https://royzhao.top) is temporarily offline, and the [photo gallery homepage](/zz/) is now live on a brand-new domain!"
-    },
-    {
-      "date": "2026-10-20",
-      "description": "采用[Axi-Theme](https://github.com/Axi404/Axi-Theme)主题搭建的全新版本上线啦！🎉",
-      "descriptionEn": "The brand-new version of this site, powered by [Axi-Theme](https://github.com/Axi404/Axi-Theme), is now live! 🎉"
-    },
-    {
-      "date": "2026-11-27",
-      "description": "从今天起，[相册](/zz/)正式合并到主站啦！本次更新增加了页面动效并解决了一些已知问题。",
-      "descriptionEn": "Today, the [album](/photography/) entered the main station! This update adds page animations and fixes some known issues."
-    },
-    {
-      "date": "2026-11-28",
-      "description": "更新了网站字体与[网站政策](/terms/list)",
-      "descriptionEn": "Updated the website font and [website policy](/en/terms/list)."
-    },
-    {
-      "date": "2026-12-04",
-      "description": "新增[潮汐](/tide/)和[森林](/forest/)页，并修复了一些已知问题～",
-      "descriptionEn": "New [tide](/tide/) and [forest](/forest/) pages have been added, and some known problems have been fixed~"
-    }
-  ]
+  "projects": []
 }
